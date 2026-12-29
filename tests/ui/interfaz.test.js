@@ -214,6 +214,25 @@ test('boleta conserva ingresos, descuentos, neto, cinco tarjetas y botón de imp
   assert.equal(d.querySelectorAll('.boleta [style]').length, 0, 'Estilos de pantalla e impresión separados del HTML');
 });
 
+test('pantalla: ingresos y descuentos destacados frente al resumen compacto', t => {
+  const { w, d } = crearApp(t);
+  d.getElementById('seguro').value = 'onp';
+  w.generarDias(); w.calcularYMostrar();
+  const css = fs.readFileSync(path.join(ROOT, 'style.css'), 'utf8');
+  const pantalla = new JSDOM(`<style>${css}</style>${d.querySelector('.boleta').outerHTML}`);
+  t.after(() => pantalla.window.close());
+  const tamano = selector => parseFloat(pantalla.window.getComputedStyle(pantalla.window.document.querySelector(selector)).fontSize);
+  assert.equal(tamano('.boleta-section-title.ingreso'), 16);
+  assert.equal(tamano('.boleta-section-title.descuento'), 16);
+  assert.equal(tamano('.boleta-row .label'), 14);
+  assert.equal(tamano('.boleta-row .value'), 15);
+  assert.equal(tamano('.boleta-subtotal'), 16);
+  assert.equal(tamano('.resumen-value'), 12);
+  assert.ok(tamano('.boleta-row .label') > tamano('.resumen-label'));
+  assert.ok(tamano('.boleta-row .value') > tamano('.resumen-value'));
+  assert.ok(tamano('.boleta-total .value') > tamano('.boleta-subtotal'));
+});
+
 test('impresión: ingresos y descuentos tienen mayor tamaño que el resumen informativo', t => {
   const { w, d } = crearApp(t);
   d.getElementById('seguro').value = 'onp';
