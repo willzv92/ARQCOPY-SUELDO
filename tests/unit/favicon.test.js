@@ -17,6 +17,12 @@ test('favicon: SVG local y alternativa ICO declarados con versión de caché', (
     assert.ok(fs.existsSync(path.join(ROOT, archivo)));
   }
   const svg = fs.readFileSync(path.join(ROOT, 'favicon.svg'), 'utf8');
+  const marca = html.match(/<img\b[^>]*class="brand-mark"[^>]*>/)?.[0];
+  assert.ok(marca, 'El panel lateral debe mostrar el icono de marca');
+  const hrefSvg = links.find(tag => tag.includes('image/svg+xml')).match(/href="([^"]+)"/)[1];
+  assert.ok(marca.includes(`src="${hrefSvg}"`), 'El panel reutiliza el mismo SVG y versión del favicon');
+  assert.match(marca, /alt=""/);
+  assert.match(marca, /width="40" height="40"/);
   assert.match(svg, /viewBox="0 0 64 64"/);
   assert.match(svg, /xmlns="http:\/\/www\.w3\.org\/2000\/svg"/);
   assert.doesNotMatch(svg, /<(?:script|image|foreignObject)\b/i, 'El icono no necesita recursos externos');

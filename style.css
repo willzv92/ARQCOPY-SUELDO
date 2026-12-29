@@ -70,8 +70,7 @@ button, input, select, fieldset { min-width: 0; }
 /* Navegación y estructura de la aplicación */
 .sidebar { position: fixed; z-index: 400; inset: 0 auto 0 0; display: flex; flex-direction: column; width: var(--sidebar-width); padding: 30px 16px 18px; background: var(--navy); color: #d3dce7; }
 .brand { display: flex; align-items: center; gap: 12px; text-decoration: none; padding: 0 10px; }
-.brand-mark { display: grid; place-items: center; width: 38px; height: 40px; border: 1px solid #ffffff26; border-radius: 10px; background: #ffffff08; color: #fff; font-size: 33px; font-weight: 800; line-height: 1; letter-spacing: -5px; padding-right: 4px; }
-.brand-mark span { color: #74d6bb; display: contents; }
+.brand-mark { display: block; width: 40px; height: 40px; flex-shrink: 0; object-fit: contain; border-radius: 8px; }
 .brand-text { display: flex; flex-direction: column; }
 .brand-text strong { font-size: 19px; color: #fff; letter-spacing: -.6px; line-height: 1.25; }
 .brand-text > span { font-size: 11px; margin-top: 4px; color: #a9b8c9; }
