@@ -20,28 +20,29 @@ html, body { width: 100%; background: #fff; color: var(--text); font-family: 'DM
 .boleta-empleado p { font-size: 7pt; color: var(--muted); line-height: 1.8; }
 .boleta-section { margin-bottom: 16px; }
 .boleta-section-title { font-size: 8pt; font-weight: 700; margin-bottom: 7px; padding-bottom: 5px; border-bottom: 1px solid var(--border); }
-.boleta-section-title.ingreso { color: var(--accent); }
-.boleta-section-title.descuento { color: var(--danger); }
+.boleta-section-title.ingreso { color: var(--accent); font-size: 12pt; }
+.boleta-section-title.descuento { color: var(--danger); font-size: 12pt; }
 .boleta-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; padding: 7px 0; border-bottom: 1px solid #edf1f5; break-inside: avoid; }
-.boleta-row .label { font-size: 8pt; color: var(--muted); overflow-wrap: anywhere; }
-.boleta-row .value { flex-shrink: 0; font-size: 8.5pt; font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.boleta-row .label { font-size: 10.5pt; color: var(--text); overflow-wrap: anywhere; }
+.boleta-row .value { flex-shrink: 0; font-size: 11pt; font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .boleta-row .extra { color: #885015; }
 .boleta-row .desc { color: var(--danger); }
 .boleta-row--informativa .label, .boleta-row--informativa .value { color: var(--muted); font-style: italic; }
-.boleta-subtotal { display: flex; justify-content: space-between; gap: 16px; padding-top: 10px; font-size: 9pt; font-weight: 700; break-inside: avoid; }
+.boleta-subtotal { display: flex; justify-content: space-between; gap: 16px; padding-top: 10px; font-size: 12pt; font-weight: 700; break-inside: avoid; }
 .boleta-subtotal .value { white-space: nowrap; font-variant-numeric: tabular-nums; }
 .boleta-subtotal--descuento .value { color: var(--danger); }
 .boleta-divider { border: 0; border-top: 1px solid var(--border); margin: 16px 0; }
 .boleta-total { display: flex; align-items: center; justify-content: space-between; gap: 16px; background: #164d43; color: white; border-radius: 7px; padding: 16px 18px; break-inside: avoid; }
 .boleta-total .label { font-size: 9pt; color: #d2ede4; font-weight: 600; }
 .boleta-total .value { font-size: 18pt; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.boleta-resumen { margin-top: 16px; }
-.resumen-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-.resumen-item { display: flex; flex-direction: column; gap: 4px; padding: 10px 12px; border: 1px solid var(--border); background: #f7f9fb; border-radius: 5px; break-inside: avoid; min-width: 0; }
-.resumen-label { font-size: 7pt; font-weight: 600; color: var(--muted); }
-.resumen-value { font-size: 9pt; font-weight: 600; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
-.resumen-note { font-size: 6.5pt; color: var(--muted); }
-.resumen-note--total { margin-top: 4px; padding-top: 5px; border-top: 1px solid var(--border); font-size: 7pt; color: var(--danger); font-weight: 600; }
+.boleta-resumen { margin-top: 12px; }
+.boleta-resumen .boleta-section-title { font-size: 7.5pt; }
+.resumen-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.resumen-item { display: flex; flex-direction: column; gap: 3px; padding: 8px 10px; border: 1px solid var(--border); background: #f7f9fb; border-radius: 5px; break-inside: avoid; min-width: 0; }
+.resumen-label { font-size: 6.5pt; font-weight: 600; color: var(--muted); }
+.resumen-value { font-size: 7.5pt; font-weight: 600; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.resumen-note { font-size: 6pt; color: var(--muted); }
+.resumen-note--total { margin-top: 4px; padding-top: 5px; border-top: 1px solid var(--border); font-size: 6.5pt; color: var(--danger); font-weight: 600; }
 .resumen-item--extra25, .resumen-item--extra35 { border-color: #eadcc6; background: #fffaf1; }
 .resumen-item--extra25 .resumen-value, .resumen-item--extra35 .resumen-value { color: #885015; }
 .resumen-item--adescontar { grid-column: 1 / -1; }

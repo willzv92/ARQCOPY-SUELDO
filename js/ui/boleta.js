@@ -256,7 +256,7 @@ function imprimirBoleta() {
   <meta charset="UTF-8"/>
   <title>Boleta Arq-Copy</title>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet"/>
-  <link rel="stylesheet" href="css/print.css?v=20261229-diseno-2"/>
+  <link rel="stylesheet" href="css/print.css?v=20261229-impresion-1"/>
 </head>
 <body>${boletaHTML}</body>
 </html>`);

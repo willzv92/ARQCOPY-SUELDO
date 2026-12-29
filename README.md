@@ -95,7 +95,7 @@ npm test           # unit + golden + delegación
 | `npm run test:unit` | 50 pruebas con `node --test` | ninguna |
 | `npm run test:golden` | 16 escenarios contra `tests/fixtures/golden.json` | jsdom |
 | `npm run test:ui` | 35 comprobaciones de `data-action` y persistencia | jsdom |
-| `npm run test:design` | 18 pruebas de interfaz y accesibilidad | jsdom |
+| `npm run test:design` | 19 pruebas de interfaz, impresión y accesibilidad | jsdom |
 | `npm run golden:capture` | regenera los fixtures (revisar el diff) | jsdom |
 | `npm run golden:capture:ui` | regenera presentación, bloqueando cambios en los cálculos | jsdom |
 
