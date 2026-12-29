@@ -9,7 +9,7 @@
    GENERAR FILAS DE LA TABLA
    ============================================================ */
 function generarDias() {
-  const { mes, anio, diaInicio, diaFin, diaLibre, almuerzoDefecto, entradaDefecto, salidaDefecto } = readState();
+  const { mes, anio, diaInicio, diaFin, almuerzoDefecto, entradaDefecto, salidaDefecto } = readState();
   const total = getDiasEnMes(mes, anio);
   const diasFin = diaFin || total;
 
@@ -35,7 +35,6 @@ function generarDias() {
     const esFinde     = diaSem === 0 || diaSem === 6;
     const nombreD     = DIAS_SEMANA[diaSem];
     const noLaborado  = d < diaInicio || d > diasFin;
-    const esLibre     = diaSem === diaLibre && !noLaborado;
 
     const tr = document.createElement('tr');
     tr.dataset.dia       = d;
@@ -61,11 +60,7 @@ function generarDias() {
         <td id="horasExtra35_${d}"><span class="hours-badge badge-no-laborado">—</span></td>
       `;
     } else {
-      const estadoDefault = esLibre ? ESTADO_LIBRE : ESTADO_TRABAJADO;
-      const estadoSelected = estadoDefault;
-      const estadoDisabled = esLibre ? 'disabled' : '';
-      const inputsDisabled = esLibre ? 'disabled' : '';
-
+      // Todos empiezan como Trabajado; el usuario puede cambiar a Libre/Feriado desde el selector
       tr.innerHTML = `
         <td>
           <div class="day-label">
@@ -74,30 +69,30 @@ function generarDias() {
           </div>
         </td>
         <td>
-          <select id="estado_${d}" class="table-select" data-action="estado-change" data-dia="${d}" ${estadoDisabled}>
-            <option value="trabajado" ${estadoSelected === ESTADO_TRABAJADO ? 'selected' : ''}>Trabajado</option>
-            <option value="falta" ${estadoSelected === ESTADO_FALTA ? 'selected' : ''}>Falta</option>
-            <option value="libre" ${estadoSelected === ESTADO_LIBRE ? 'selected' : ''}>Libre</option>
-            <option value="feriado" ${estadoSelected === ESTADO_FERIADO ? 'selected' : ''}>Feriado</option>
+          <select id="estado_${d}" class="table-select" data-action="estado-change" data-dia="${d}">
+            <option value="trabajado" selected>Trabajado</option>
+            <option value="falta">Falta</option>
+            <option value="libre">Libre</option>
+            <option value="feriado">Feriado</option>
           </select>
         </td>
         <td>
           <input type="time" id="entrada_${d}"
-                 value="${esLibre ? '' : entradaDefecto}"
-                 data-action="campo-dia" data-dia="${d}" ${inputsDisabled} />
+                 value="${entradaDefecto}"
+                 data-action="campo-dia" data-dia="${d}" />
         </td>
         <td>
           <input type="time" id="salida_${d}"
-                 value="${esLibre ? '' : salidaDefecto}"
-                 data-action="campo-dia" data-dia="${d}" ${inputsDisabled} />
+                 value="${salidaDefecto}"
+                 data-action="campo-dia" data-dia="${d}" />
         </td>
         <td>
           <input type="number" class="table-number" id="almuerzo_${d}"
-                 value="${esLibre ? '0' : almuerzoDefecto}" min="0" max="240"
-                 data-action="campo-dia" data-dia="${d}" ${inputsDisabled} />
+                 value="${almuerzoDefecto}" min="0" max="240"
+                 data-action="campo-dia" data-dia="${d}" />
         </td>
         <td id="horasTrab_${d}">
-          <span class="hours-badge">${esLibre ? '8.00h' : '—'}</span>
+          <span class="hours-badge">—</span>
         </td>
         <td id="horasExtra25_${d}">
           <span class="hours-badge badge-extra" style="opacity:0.35;">0h</span>
@@ -141,11 +136,22 @@ function calcularFila(dia) {
   [entrada, salida, almuerzo].forEach(() => {}); // placeholder
 
   // ── Estados sin inputs ──
-  if (estadoSel === ESTADO_LIBRE || estadoSel === ESTADO_FERIADO) {
-    celTrab.innerHTML  = `<span class="hours-badge badge-normal">${fmtHrs(HORAS_DIARIAS)}</span>`;
+  if (estadoSel === ESTADO_LIBRE) {
+    celTrab.innerHTML  = `<span class="hours-badge badge-libre">${fmtHrs(HORAS_DIARIAS)}</span>`;
     celExtra25.innerHTML = `<span class="hours-badge badge-extra" style="opacity:0.35;">0h</span>`;
     celExtra35.innerHTML = `<span class="hours-badge badge-extra" style="opacity:0.35;">0h</span>`;
-    fila.classList.remove('fila-error');
+    fila.classList.remove('fila-error', 'fila-feriado');
+    fila.classList.add('fila-libre');
+    actualizarStats();
+    return;
+  }
+
+  if (estadoSel === ESTADO_FERIADO) {
+    celTrab.innerHTML  = `<span class="hours-badge badge-feriado">${fmtHrs(HORAS_DIARIAS)}</span>`;
+    celExtra25.innerHTML = `<span class="hours-badge badge-extra" style="opacity:0.35;">0h</span>`;
+    celExtra35.innerHTML = `<span class="hours-badge badge-extra" style="opacity:0.35;">0h</span>`;
+    fila.classList.remove('fila-error', 'fila-libre');
+    fila.classList.add('fila-feriado');
     actualizarStats();
     return;
   }
@@ -154,7 +160,7 @@ function calcularFila(dia) {
     celTrab.innerHTML  = `<span class="hours-badge badge-absent">0.00h</span>`;
     celExtra25.innerHTML = `<span class="hours-badge badge-extra" style="opacity:0.35;">0h</span>`;
     celExtra35.innerHTML = `<span class="hours-badge badge-extra" style="opacity:0.35;">0h</span>`;
-    fila.classList.remove('fila-error');
+    fila.classList.remove('fila-error', 'fila-libre', 'fila-feriado');
     actualizarStats();
     return;
   }
@@ -168,7 +174,7 @@ function calcularFila(dia) {
     if (!entrada) document.getElementById(`entrada_${dia}`)?.classList.add('input-error');
     if (!salida || entrada >= salida) document.getElementById(`salida_${dia}`)?.classList.add('input-error');
   } else {
-    fila.classList.remove('fila-error');
+    fila.classList.remove('fila-error', 'fila-libre', 'fila-feriado');
     document.getElementById(`entrada_${dia}`)?.classList.remove('input-error');
     document.getElementById(`salida_${dia}`)?.classList.remove('input-error');
   }
@@ -246,7 +252,7 @@ function actualizarStats(acum) {
   const { diasRealesMes, diasEnContrato, horasRegla, horasTrabajadas, horasEfectivas, totalExtras, totalExtras_25, totalExtras_35, deficitBruto, horasNoCubiertas, diasLibres, diasSinHorario, extrasUsadas_25, extrasUsadas_35 } = obtenerTotalesAsistencia(a);
   const s = calcularSueldo(
     horasEfectivas, horasRegla, totalExtras_25, totalExtras_35, horasNoCubiertas,
-    extrasUsadas_25, extrasUsadas_35, diasEnContrato, diasRealesMes
+    extrasUsadas_25, extrasUsadas_35, diasEnContrato
   );
 
   // Construir mensaje de días sin horario
@@ -311,7 +317,7 @@ function actualizarStats(acum) {
 function replicarHorario(diaFuente) {
   const activo    = document.getElementById('chkReplica').checked;
   if (!activo) return;
-  const { diaInicio, diaFin, diaLibre, almuerzoDefecto, entradaDefecto, salidaDefecto } = readState();
+  const { diaInicio, diaFin, almuerzoDefecto, entradaDefecto, salidaDefecto } = readState();
   const diasFin   = diaFin || getDiasEnMes(readState().mes, readState().anio);
 
   const filas = Array.from(document.querySelectorAll('#tbodyDias tr[data-dia]'));
@@ -366,19 +372,25 @@ function onEstadoChange(dia) {
   const almEl = document.getElementById(`almuerzo_${dia}`);
   const fila = document.querySelector(`#tbodyDias tr[data-dia="${dia}"]`);
 
-  if (estadoSel === ESTADO_LIBRE || estadoSel === ESTADO_FERIADO) {
-    // Bloquear inputs y mostrar 8 h
+  if (estadoSel === ESTADO_LIBRE) {
     if (entEl) { entEl.value = ''; entEl.disabled = true; }
     if (salEl) { salEl.value = ''; salEl.disabled = true; }
     if (almEl) { almEl.value = '0'; almEl.disabled = true; }
-    fila?.classList.remove('fila-error');
+    fila?.classList.remove('fila-error', 'fila-feriado');
+    fila?.classList.add('fila-libre');
+  } else if (estadoSel === ESTADO_FERIADO) {
+    if (entEl) { entEl.value = ''; entEl.disabled = true; }
+    if (salEl) { salEl.value = ''; salEl.disabled = true; }
+    if (almEl) { almEl.value = '0'; almEl.disabled = true; }
+    fila?.classList.remove('fila-error', 'fila-libre');
+    fila?.classList.add('fila-feriado');
   } else if (estadoSel === ESTADO_FALTA) {
     if (entEl) { entEl.value = ''; entEl.disabled = true; }
     if (salEl) { salEl.value = ''; salEl.disabled = true; }
     if (almEl) { almEl.value = '0'; almEl.disabled = true; }
-    fila?.classList.remove('fila-error');
+    fila?.classList.remove('fila-error', 'fila-libre', 'fila-feriado');
   } else {
-    // Trabajado: desbloquear inputs y aplicar defaults si están vacíos
+    fila?.classList.remove('fila-error', 'fila-libre', 'fila-feriado');
     if (entEl) { entEl.disabled = false; if (!entEl.value) entEl.value = readState().entradaDefecto; }
     if (salEl) { salEl.disabled = false; if (!salEl.value) salEl.value = readState().salidaDefecto; }
     if (almEl) { almEl.disabled = false; if (!almEl.value) almEl.value = readState().almuerzoDefecto; }

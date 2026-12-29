@@ -24,7 +24,6 @@ const ACCIONES = {
     'dia-inicio-input':  () => actualizarInfoDiaInicio(),
     'sueldo-base-input': () => actualizarInfoSueldoBase(),
     'dia-fin-input':     () => actualizarInfoDiaInicio(),
-    'dia-libre-input':   () => actualizarInfoDiaInicio(),
     'almuerzo-defecto-input': () => actualizarInfoSueldoBase(),
     'entrada-defecto-input':  () => {},
     'salida-defecto-input':   () => {},

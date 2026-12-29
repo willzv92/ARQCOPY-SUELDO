@@ -22,7 +22,7 @@ function guardarAvancesEnStorage(lista) {
 
 /* Guarda el estado actual */
 function guardarAvance() {
-  const { nombre, mes, anio, seguro, sueldoBase, diaActivacion, diaInicio, diaFin, diaLibre, almuerzoDefecto, entradaDefecto, salidaDefecto } = readState();
+  const { nombre, mes, anio, seguro, sueldoBase, diaActivacion, diaInicio, diaFin, almuerzoDefecto, entradaDefecto, salidaDefecto } = readState();
   const filas   = document.querySelectorAll('#tbodyDias tr[data-dia]');
 
   if (!filas.length) {
@@ -62,7 +62,6 @@ function guardarAvance() {
     sueldoBase,
     diaInicio,
     diaFin,
-    diaLibre,
     almuerzoDefecto,
     entradaDefecto,
     salidaDefecto,
@@ -155,8 +154,6 @@ function cargarAvance(id) {
   if (diaIniEl2) diaIniEl2.value = avance.diaInicio ?? 1;
   const diaFinEl = document.getElementById('diaFin');
   if (diaFinEl) diaFinEl.value = avance.diaFin != null ? avance.diaFin : '';
-  const diaLibreEl = document.getElementById('diaLibre');
-  if (diaLibreEl) diaLibreEl.value = avance.diaLibre != null ? avance.diaLibre : DIA_LIBRE_DEFECTO;
   const sbEl = document.getElementById('sueldoBase');
   if (sbEl) sbEl.value = avance.sueldoBase != null ? avance.sueldoBase : SUELDO_BASE;
   const almDefEl = document.getElementById('almuerzoDefecto');
@@ -274,7 +271,10 @@ function exportarAvance() {
     totales.horasRegla,
     totales.totalExtras_25,
     totales.totalExtras_35,
-    totales.horasNoCubiertas
+    totales.horasNoCubiertas,
+    totales.extrasUsadas_25,
+    totales.extrasUsadas_35,
+    totales.diasEnContrato
   );
 
   const avance = {

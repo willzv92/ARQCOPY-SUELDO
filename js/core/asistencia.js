@@ -26,7 +26,7 @@
    acumuladores (horasBase o deficitBruto).
    ============================================================ */
 function acumularAsistencia() {
-  const { mes, anio, diaInicio, diaFin, diaLibre } = readState();
+  const { mes, anio, diaInicio, diaFin } = readState();
   const diasRealesMes = getDiasEnMes(mes, anio);
   const diasEnContrato = Math.max(0, diaFin - diaInicio + 1);      // días que el empleado debía trabajar (incluye libres/feriados)
   const horasRegla     = diasEnContrato * HORAS_DIARIAS;          // horas "perfectas" del período

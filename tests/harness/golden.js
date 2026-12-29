@@ -382,8 +382,7 @@ function ejecutar(def) {
     totals.horasNoCubiertas,
     totals.extrasUsadas_25,
     totals.extrasUsadas_35,
-    totals.diasEnContrato,
-    totals.diasRealesMes
+    totals.diasEnContrato
   );
   const resumen = w.obtenerResumenEmpleado();
 

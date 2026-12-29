@@ -528,14 +528,35 @@ tbody tr.fila-error:hover { background: #fff0f0 !important; }
 }
 
 /* Badges para días libres y feriados */
-.badge-libre,
-.badge-feriado {
+.badge-libre {
   background: #eafaf1;
   color: #1a9e58;
   border: 1px solid #a3e4be;
   font-size: 0.72rem;
   letter-spacing: 0.03em;
 }
+
+.badge-feriado {
+  background: #fff8e1;
+  color: #b26a00;
+  border: 1px solid #ffe082;
+  font-size: 0.72rem;
+  letter-spacing: 0.03em;
+}
+
+/* Filas con estado Libre (verde) y Feriado (verde ámbar) */
+tbody tr.fila-libre {
+  background: #eafaf1 !important;
+}
+tbody tr.fila-libre .hours-badge { color: #1a9e58; }
+
+tbody tr.fila-feriado {
+  background: #fff8e1 !important;
+}
+tbody tr.fila-feriado .hours-badge { color: #b26a00; }
+
+tbody tr.fila-libre:hover { background: #d4edda !important; }
+tbody tr.fila-feriado:hover { background: #ffeeba !important; }
 
 /* Icono emoji en banners */
 .seguro-icon { font-size: 1rem; margin-right: 6px; }

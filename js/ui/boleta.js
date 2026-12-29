@@ -10,10 +10,9 @@ function calcularYMostrar() {
   // Un solo barrido de la tabla, compartido por totales y resumen
   const acum = acumularAsistencia();
   const { diasRealesMes, horasRegla, horasTrabajadas, horasEfectivas, totalExtras, totalExtras_25, totalExtras_35, deficitBruto, horasNoCubiertas, diasEnContrato, diasLibres, extrasUsadas_25, extrasUsadas_35 } = obtenerTotalesAsistencia(acum);
-  const { diasMes } = readState();
   const s = calcularSueldo(
     horasEfectivas, horasRegla, totalExtras_25, totalExtras_35, horasNoCubiertas,
-    extrasUsadas_25, extrasUsadas_35, diasEnContrato, diasMes
+    extrasUsadas_25, extrasUsadas_35, diasEnContrato
   );
 
   const hoy = new Date().toLocaleDateString('es-PE', {
@@ -41,12 +40,11 @@ function calcularYMostrar() {
 function renderBoleta({ mes, anio, nombre, hoy, s, resumen, sueldoBase,
                         diasRealesMes, horasRegla, diaInicioV, diasEnContrato, diasLibres,
                         horasEfectivas, horasNoCubiertas, deficitBruto }) {
-  const diasMes = s.diasMes;
   const diasNoLibres = diasEnContrato - diasLibres;
 
-  // ── Sueldo base prorrateado por días de contrato ──
-  const labelSueldoBase = diaInicioV > 1 || diasEnContrato < diasMes
-    ? `Sueldo Base Prorrateado (${fmtSol(sueldoBase)} × ${diasEnContrato}/${diasMes} días del mes)`
+  // ── Sueldo base: (sueldoBase / 30) × días de contrato ──
+  const labelSueldoBase = diaInicioV > 1 || diasEnContrato < DIAS_MES_BASE
+    ? `Sueldo Base Prorrateado (${fmtSol(sueldoBase)} ÷ 30 × ${diasEnContrato} días)`
     : `Sueldo Base Mensual (mes completo)`;
 
   const rowSueldoBase = `
@@ -96,7 +94,7 @@ function renderBoleta({ mes, anio, nombre, hoy, s, resumen, sueldoBase,
     if (s.esProporcionado) {
       seccionSeguro = `
       <div class="boleta-row">
-        <span class="label">${s.labelSeguro} — base: ${fmtSol(sueldoBase)} × (${s.diasSeguro}/${diasMes} días de contrato) = ${fmtSol(s.baseSeguro)}</span>
+        <span class="label">${s.labelSeguro} — base: ${fmtSol(sueldoBase)} ÷ 30 × ${s.diasSeguro} días de contrato = ${fmtSol(s.baseSeguro)}</span>
         <span class="value desc">- ${fmtSol(s.descuentoSeguro)}</span>
       </div>`;
     } else {

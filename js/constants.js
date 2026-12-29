@@ -25,7 +25,8 @@ const VALOR_HORA        = SUELDO_BASE / DIAS_MES_BASE / HORAS_DIARIAS; // S/5.12
  * @returns {number} sueldoBase / 30 / 8
  */
 function valorHoraPara(sueldoBase = SUELDO_BASE) {
-  return sueldoBase / DIAS_MES_BASE / HORAS_DIARIAS;
+  // Redondeo hacia abajo (floor) a 2 decimales: 5.125 → 5.12
+  return Math.floor((sueldoBase / DIAS_MES_BASE / HORAS_DIARIAS) * 100) / 100;
 }
 
 const TASA_EXTRA_25     = 0.25;           // Primeras 2 h.e. del día
@@ -43,7 +44,6 @@ const DIAS_SEMANA = ['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'];
 /* ---- CONFIGURACIÓN POR DEFECTO DEL PERÍODO ---- */
 const ALMUERZO_DEFECTO    = 30;           // minutos de almuerzo por defecto
 const HORARIO_DEFECTO     = { entrada: '08:30', salida: '17:00', almuerzo: 30 }; // 8.00 h exactas
-const DIA_LIBRE_DEFECTO   = 0;            // Domingo
 
 /* ---- ESTADOS DE DÍA (tabla de asistencia) ---- */
 const ESTADO_TRABAJADO = 'trabajado';
