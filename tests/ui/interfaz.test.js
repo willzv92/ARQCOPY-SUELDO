@@ -62,7 +62,7 @@ test('generar días habilita las secciones y oculta el estado vacío', async t =
   assert.equal(d.getElementById('inicioVacio').hidden, true);
   assert.equal(d.querySelectorAll('#tbodyDias tr').length, 30);
   assert.equal(d.querySelector('[data-section="stepAsistencia"]').getAttribute('aria-disabled'), 'false');
-  assert.equal(d.getElementById('estadoPlanilla').textContent, 'En preparación');
+  assert.equal(d.getElementById('estadoPlanilla').textContent, 'En edición');
 });
 
 test('el período del encabezado refleja los selectores de mes y año', t => {
@@ -88,10 +88,10 @@ test('las cuatro tarjetas financieras presentan exactamente la salida del motor 
   for (const [id, campo] of Object.entries({ resumenBruto: 'bruto', resumenSeguro: 'descuentoSeguro', resumenDescuentos: 'totalDescAdicional', resumenNeto: 'neto' })) {
     assert.equal(d.getElementById(id).textContent, w.fmtSol(s[campo]));
   }
-  assert.equal(d.getElementById('resumenSeguroNota').textContent, '15 día(s) para seguro');
+  assert.equal(d.getElementById('resumenSeguroNota').textContent, '15 días de aporte');
   w.calcularYMostrar();
   assert.equal(d.querySelector('.boleta-total .value').textContent, d.getElementById('resumenNeto').textContent);
-  assert.match(d.querySelector('.boleta-empleado').textContent, /Días de contrato: 16 de 30/,
+  assert.match(d.querySelector('[data-meta="contrato"]').textContent, /16 de 30 días/,
     'La cabecera presenta el período ya calculado por el motor, no una segunda fórmula');
 });
 
@@ -117,7 +117,7 @@ test('horario incompleto: alerta accesible, foco en el campo y boleta bloqueada'
   click(d.querySelector('[data-action="calcular"]'));
   assert.equal(entrada.getAttribute('aria-invalid'), 'true');
   assert.equal(d.getElementById('bannerCamposPendientes').getAttribute('role'), 'alert');
-  assert.match(d.getElementById('bannerCamposPendientes').textContent, /Faltan campos por completar/);
+  assert.match(d.getElementById('bannerCamposPendientes').textContent, /Revisa el horario de los días: 2/);
   assert.equal(d.activeElement.id, 'entrada_2');
   assert.equal(d.getElementById('boletaContainer').innerHTML, '');
 });
@@ -179,7 +179,7 @@ test('la importación muestra carga y la retira cuando finaliza, sin modificar e
     dias: [1, 2].map(dia => ({ dia, estado: 'trabajado', entrada: '08:30', salida: '17:00', almuerzo: '30' })), descuentos: [] };
   const inputFile = d.getElementById('inputImportar');
   Object.defineProperty(inputFile, 'files', { value: [new w.File([JSON.stringify(avance)], 'avance.json', { type: 'application/json' })] });
-  const completado = esperarEstado(w, d, '✓ Importado:'); change(inputFile);
+  const completado = esperarEstado(w, d, 'Avance importado.'); change(inputFile);
   assert.equal(d.getElementById('cargaImportacion').hidden, false);
   assert.equal(d.getElementById('appShell').getAttribute('aria-busy'), 'true');
   await completado; await tick();
@@ -192,7 +192,7 @@ test('un archivo inválido también retira el indicador de carga y notifica el e
   const { w, d, change, tick } = crearApp(t);
   const inputFile = d.getElementById('inputImportar');
   Object.defineProperty(inputFile, 'files', { value: [new w.File(['no es JSON'], 'error.json')] });
-  const completado = esperarEstado(w, d, '⚠ Archivo inválido'); change(inputFile);
+  const completado = esperarEstado(w, d, 'JSON no válido.'); change(inputFile);
   await completado; await tick();
   assert.equal(d.getElementById('cargaImportacion').hidden, true);
   assert.equal(d.getElementById('saveStatus').getAttribute('role'), 'status');
@@ -208,8 +208,8 @@ test('limpiar restaura navegación, estado vacío y tarjetas sin importes antigu
 test('boleta conserva ingresos, descuentos, neto, cinco tarjetas y botón de impresión', t => {
   const { w, d } = crearApp(t); w.generarDias(); w.calcularYMostrar();
   assert.equal(d.querySelectorAll('.boleta .resumen-item').length, 5);
-  assert.match(d.querySelector('.boleta').textContent, /Total Ingresos \(Bruto\)/);
-  assert.match(d.querySelector('.boleta').textContent, /Sueldo Neto a Pagar/);
+  assert.match(d.querySelector('.boleta').textContent, /Total ingresos \(bruto\)/);
+  assert.match(d.querySelector('.boleta').textContent, /Neto a pagar/);
   assert.ok(d.querySelector('[data-action="imprimir"]'));
   assert.equal(d.querySelectorAll('.boleta [style]').length, 0, 'Estilos de pantalla e impresión separados del HTML');
 });
@@ -282,4 +282,76 @@ test('tokens: texto y estados con contraste mínimo 4.5:1; contorno de campos al
   }
   assert.ok(contraste('#ffffff', tokens.blue) >= 4.5, 'Botón primario');
   assert.ok(contraste(tokens['control-border'], '#ffffff') >= 3, 'Bordes de controles editables');
+});
+
+test('criterios bajo consulta: campos operativos visibles y reglas completas disponibles', t => {
+  const { d, click } = crearApp(t);
+  const consulta = d.getElementById('criteriosCalculo');
+  assert.equal(consulta.open, false);
+  for (const id of ['sueldoBase', 'seguro', 'diaInicio', 'diaFin', 'entradaDefecto', 'salidaDefecto']) {
+    assert.equal(d.getElementById(id).closest('details'), null, `${id} permanece fuera de la ayuda plegable`);
+  }
+  click(consulta.querySelector('summary'));
+  assert.equal(consulta.open, true);
+  assert.match(consulta.textContent, /truncado a 2 decimales/);
+  assert.match(consulta.textContent, /excluye faltas; incluye libres y feriados/);
+  assert.match(consulta.textContent, /Regenerar conserva los registros existentes/);
+});
+
+test('boleta: desglose consultable sin recalcular ni modificar resultados', t => {
+  const { w, d, click } = crearApp(t);
+  d.getElementById('seguro').value = 'onp';
+  w.generarDias(); w.calcularYMostrar();
+  const neto = d.querySelector('.boleta-total .value').textContent;
+  const detalle = d.querySelector('.calculation-disclosure');
+  assert.equal(detalle.open, false);
+  assert.equal(d.querySelector('.boleta-resumen').open, false);
+  assert.ok(detalle.querySelector('summary').getAttribute('aria-label'));
+  click(detalle.querySelector('summary')); assert.equal(detalle.open, true);
+  assert.match(detalle.textContent, /30 días/);
+  click(detalle.querySelector('summary')); assert.equal(detalle.open, false);
+  assert.equal(d.querySelector('.boleta-total .value').textContent, neto);
+});
+
+test('impresión incluye todos los desgloses sin abrir la boleta original', t => {
+  const { w, d } = crearApp(t);
+  d.getElementById('seguro').value = 'onp';
+  d.getElementById('diaInicio').value = '5';
+  d.getElementById('diaFin').value = '20';
+  w.generarDias();
+  d.getElementById('estado_7').value = 'falta'; w.onEstadoChange(7);
+  w.calcularYMostrar();
+  w.imprimirBoleta();
+  const iframe = d.getElementById('iframePrint');
+  iframe.contentWindow.print = () => {};
+  const copia = iframe.contentDocument;
+  assert.ok(copia.querySelectorAll('details').length >= 4);
+  assert.ok([...copia.querySelectorAll('details')].every(el => el.open));
+  assert.ok([...d.querySelectorAll('.boleta details')].every(el => !el.open));
+  assert.equal(copia.querySelector('.boleta-total .value').textContent, d.querySelector('.boleta-total .value').textContent);
+  assert.ok(copia.body.textContent.includes(w.fmtSol(615)), 'La base de aporte se conserva en el documento');
+  assert.equal(copia.querySelectorAll('.resumen-item').length, 5);
+});
+
+test('asistencia: la consulta conserva estados, recargos y orden de compensación', t => {
+  const { d, click } = crearApp(t);
+  const ayuda = d.querySelector('.table-help');
+  assert.equal(ayuda.open, false);
+  click(ayuda.querySelector('summary')); assert.equal(ayuda.open, true);
+  assert.match(ayuda.textContent, /8 h pagadas/);
+  assert.match(ayuda.textContent, /Primeras 2 h diarias al 25 %/);
+  assert.match(ayuda.textContent, /primero con extras al 35 % y luego al 25 %/);
+  assert.match(ayuda.textContent, /Las usadas no se pagan/);
+});
+
+test('déficit bruto y faltas no compensadas se distinguen sin cambiar sus valores', t => {
+  const { w, d } = crearApp(t); w.generarDias();
+  d.getElementById('estado_7').value = 'falta'; w.onEstadoChange(7);
+  d.getElementById('salida_6').value = '20:00'; w.calcularFila(6);
+  w.calcularYMostrar();
+  assert.equal(d.querySelector('.resumen-item--adescontar .resumen-label').textContent, 'Déficit bruto');
+  assert.equal(d.querySelector('.resumen-item--adescontar .resumen-value').textContent, '8.00h');
+  const descuento = [...d.querySelectorAll('.boleta-row')].find(el => el.textContent.includes('Faltas no compensadas'));
+  assert.match(descuento.querySelector('.calculation-breakdown').textContent, /5\.00 h/);
+  assert.ok(descuento.textContent.includes(w.fmtSol(5 * 5.12)));
 });

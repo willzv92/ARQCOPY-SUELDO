@@ -8,6 +8,7 @@
    Uso:
      node tests/harness/golden.js --capture   (reescribe fixtures)
      node tests/harness/golden.js --capture-ui (bloquea cambios en los resultados del motor)
+     node tests/harness/golden.js --capture-copy (permite textos nuevos, no cifras nuevas)
      node tests/harness/golden.js --verify    (compara y sale con 1 si hay diff)
    ============================================================ */
 'use strict';
@@ -24,7 +25,7 @@ const FIXTURES = path.join(__dirname, '..', 'fixtures', 'golden.json');
    ------------------------------------------------------------ */
 function normalize(html) {
   return String(html)
-    .replace(/Emitida:\s*[^<]*/g, 'Emitida: <FECHA>')
+    .replace(/(?:Emitida|Emisión):\s*[^<]*/g, 'Emisión: <FECHA>')
     .replace(/\s+/g, ' ')
     .trim();
 }
@@ -503,11 +504,12 @@ function main() {
   datos._meta.printCSS = [...estilos][0] || '';
   for (const e of Object.values(datos.escenarios)) delete e.printStyle;
 
-  if (mode === '--capture-ui') {
+  if (mode === '--capture-ui' || mode === '--capture-copy') {
     // Un rediseño puede cambiar HTML/CSS, pero no debe aprobar cifras nuevas
     // por el mero hecho de regenerar las capturas visuales.
     const anterior = JSON.parse(fs.readFileSync(FIXTURES, 'utf8'));
-    const camposProtegidos = ['config', 'textos', 'totals', 'sueldo', 'resumen', 'filas'];
+    const camposProtegidos = ['config', 'totals', 'sueldo', 'resumen', 'filas'];
+    if (mode === '--capture-ui') camposProtegidos.push('textos');
     const idsAnteriores = Object.keys(anterior.escenarios).sort();
     const idsActuales = Object.keys(datos.escenarios).sort();
     if (JSON.stringify(idsAnteriores) !== JSON.stringify(idsActuales)) {
@@ -520,10 +522,10 @@ function main() {
         }
       }
     }
-    process.stderr.write(`\n✔ Los ${idsAnteriores.length} escenarios conservan íntegros los resultados anteriores al rediseño.\n`);
+    process.stderr.write(`\n✔ Los ${idsAnteriores.length} escenarios conservan íntegros los resultados anteriores.\n`);
   }
 
-  if (mode === '--capture' || mode === '--capture-ui') {
+  if (mode === '--capture' || mode === '--capture-ui' || mode === '--capture-copy') {
     fs.mkdirSync(path.dirname(FIXTURES), { recursive: true });
     fs.writeFileSync(FIXTURES, JSON.stringify(datos, null, 2) + '\n', 'utf8');
     process.stderr.write(

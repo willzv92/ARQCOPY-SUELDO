@@ -112,7 +112,7 @@ di.value = '5'; input(di);
 const df = d.getElementById('diaFin');
 df.value = '20'; input(df);
 ok('inicio y finalización actualizan el seguro sin otro campo de fechas',
-   /día 5 al día 20/.test(d.getElementById('seguroInfoText').textContent)
+   /días 5–20/.test(d.getElementById('seguroInfoText').textContent)
    && /16\/30 días/.test(d.getElementById('seguroInfoText').textContent));
 for (const [dia, estado] of [[6, 'falta'], [7, 'libre'], [8, 'feriado']]) {
   const el = d.getElementById('estado_' + dia);
@@ -122,8 +122,8 @@ ok('Falta resta un día al seguro; Libre y Feriado no lo reducen',
    w.obtenerDiasSeguro() === 15 && /15\/30 días/.test(d.getElementById('seguroInfoText').textContent));
 click(d.querySelector('[data-action="calcular"]'));
 ok('boleta usa los mismos 15 días para seguro que el banner',
-   /15 día\(s\) para seguro/.test(d.getElementById('boletaContainer').textContent)
-   && /15 días sin faltas/.test(d.getElementById('boletaContainer').textContent));
+   /15 días/.test(d.getElementById('boletaContainer').textContent)
+   && d.getElementById('boletaContainer').textContent.includes(w.fmtSol(615)));
 const sb = d.getElementById('sueldoBase');
 sb.value = '1500'; input(sb);
 ok('el cambio de sueldo actualiza también la base del seguro',
@@ -148,7 +148,7 @@ ok('click del-descuento → lista vacía', d.querySelectorAll('.descuento-item')
 
 /* ── 7. Boleta ── */
 click(d.querySelector('[data-action="calcular"]'));
-ok('click calcular → boleta renderizada', d.getElementById('boletaContainer').innerHTML.includes('Sueldo Neto'));
+ok('click calcular → boleta renderizada', d.getElementById('boletaContainer').innerHTML.includes('Neto a pagar'));
 ok('el botón imprimir usa data-action', d.querySelector('[data-action="imprimir"]') !== null);
 
 /* ── 8. El click sobre el svg HIJO debe llegar al botón (closest) ── */
@@ -235,7 +235,7 @@ async function comprobarPersistencia() {
   await new Promise((resolve, reject) => {
     const timer = w.setTimeout(() => { observer.disconnect(); reject(new Error('Importación sin completar')); }, 2000);
     const observer = new w.MutationObserver(() => {
-      if (!d.getElementById('saveStatus').textContent.startsWith('✓ Importado:')) return;
+      if (!d.getElementById('saveStatus').textContent.startsWith('Avance importado.')) return;
       observer.disconnect();
       w.clearTimeout(timer);
       resolve();
@@ -243,7 +243,7 @@ async function comprobarPersistencia() {
     observer.observe(d.getElementById('saveStatus'), { childList: true });
   });
   ok('importar JSON antiguo recalcula el seguro con inicio/fin, excluyendo faltas',
-     w.obtenerDiasSeguro() === 15 && /15 día\(s\) para seguro/.test(d.getElementById('boletaContainer').textContent));
+     w.obtenerDiasSeguro() === 15 && /15 días/.test(d.getElementById('boletaContainer').textContent));
   d.getElementById('entrada_5').value = '';
   input(d.getElementById('entrada_5'));
   exportado = undefined;

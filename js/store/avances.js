@@ -26,7 +26,7 @@ function guardarAvance() {
   const filas   = document.querySelectorAll('#tbodyDias tr[data-dia]');
 
   if (!filas.length) {
-    mostrarStatus('⚠ Genera los días del mes primero', true);
+    mostrarStatus('Genera los días antes de guardar.', true);
     return;
   }
 
@@ -80,7 +80,7 @@ function guardarAvance() {
   }
 
   guardarAvancesEnStorage(lista);
-  mostrarStatus(`✓ Guardado: ${avance.nombre} — ${MESES[mes]} ${anio}`);
+  mostrarStatus('Avance guardado.');
 }
 
 /* Muestra el mensaje de estado bajo los botones */
@@ -103,8 +103,8 @@ function abrirModalCargar() {
   if (!lista.length) {
     contenedor.innerHTML = `
       <div class="modal-empty">
-        <div class="modal-empty-icon">📂</div>
-        <p>No hay avances guardados todavía.</p>
+        <div class="modal-empty-icon">${iconoUI('documento')}</div>
+        <p>Sin avances guardados.</p>
       </div>`;
   } else {
     contenedor.innerHTML = lista.map(a => `
@@ -114,7 +114,7 @@ function abrirModalCargar() {
           <span class="avance-meta">${MESES[a.mes]} ${a.anio} &nbsp;·&nbsp; ${a.guardadoEn}</span>
         </div>
         <button class="btn-cargar" data-action="cargar-avance" data-id="${a.id}">
-          ↩ Cargar
+          Abrir
         </button>
         <button class="btn-borrar" data-action="borrar-avance" data-id="${a.id}" title="Eliminar">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
@@ -201,7 +201,7 @@ function cargarAvance(id) {
     actualizarTotalDescuentos();
 
     cerrarModalCargar();
-    mostrarStatus(`✓ Cargado: ${avance.nombre} — ${MESES[avance.mes]} ${avance.anio}`);
+    mostrarStatus('Avance cargado.');
     document.getElementById('stepAsistencia').scrollIntoView({ behavior: 'smooth' });
   });
 }
@@ -221,7 +221,7 @@ function exportarAvance() {
   const filas         = document.querySelectorAll('#tbodyDias tr[data-dia]');
 
   if (!filas.length) {
-    mostrarStatus('⚠ Genera los días del mes primero', true);
+    mostrarStatus('Genera los días antes de exportar.', true);
     return;
   }
 
@@ -312,7 +312,7 @@ function exportarAvance() {
   a.click();
   document.body.removeChild(a);
   URL.revokeObjectURL(url);
-  mostrarStatus('✓ Exportado: ' + avance.nombre + ' — ' + MESES[mes] + ' ' + anio);
+  mostrarStatus('Avance exportado.');
 }
 
 function importarAvance(event) {
@@ -325,12 +325,12 @@ function importarAvance(event) {
     try {
       avance = JSON.parse(e.target.result);
     } catch (err) {
-      mostrarStatus('⚠ Archivo inválido', true);
+      mostrarStatus('JSON no válido. Selecciona un archivo de avance.', true);
       return;
     }
 
     if (!avance || typeof avance !== 'object') {
-      mostrarStatus('⚠ Archivo inválido: no contiene un avance válido', true);
+      mostrarStatus('El JSON no contiene un avance válido.', true);
       return;
     }
 
@@ -408,16 +408,16 @@ function importarAvance(event) {
           actualizarStats(acum);
           calcularYMostrar();
 
-          mostrarStatus('✓ Importado: ' + avance.nombre + ' — ' + MESES[avance.mes] + ' ' + avance.anio);
+          mostrarStatus('Avance importado.');
           document.getElementById('stepAsistencia').scrollIntoView({ behavior: 'smooth' });
         } catch (err) {
           console.error('Error al restaurar avance:', err);
-          mostrarStatus('⚠ Error al restaurar el avance', true);
+          mostrarStatus('No se pudo restaurar el avance.', true);
         }
       });
     } catch (err) {
       console.error('Error al importar avance:', err);
-      mostrarStatus('⚠ Error al importar el avance', true);
+      mostrarStatus('No se pudo importar el avance.', true);
     }
   };
   reader.readAsText(file);

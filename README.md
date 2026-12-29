@@ -95,9 +95,10 @@ npm test           # unit + golden + delegación
 | `npm run test:unit` | 50 pruebas con `node --test` | ninguna |
 | `npm run test:golden` | 16 escenarios contra `tests/fixtures/golden.json` | jsdom |
 | `npm run test:ui` | 35 comprobaciones de `data-action` y persistencia | jsdom |
-| `npm run test:design` | 20 pruebas de interfaz, impresión y accesibilidad | jsdom |
+| `npm run test:design` | 25 pruebas de interfaz, impresión, consultas y accesibilidad | jsdom |
 | `npm run golden:capture` | regenera los fixtures (revisar el diff) | jsdom |
 | `npm run golden:capture:ui` | regenera presentación, bloqueando cambios en los cálculos | jsdom |
+| `npm run golden:capture:copy` | actualiza textos, conservando cifras y resultados del motor | jsdom |
 
 Los tests unitarios cargan el bundle real `js/*.js` en un contexto `vm` de
 Node con un DOM falso, así que siempre ejercitan el mismo código que corre en
@@ -112,6 +113,8 @@ La boleta tiene estilos separados para pantalla y PDF, sin modificar sus importe
 
 Los tokens visuales, componentes y pautas de accesibilidad se documentan en
 [`docs/DISENO.md`](docs/DISENO.md). No se añadieron dependencias de producción.
+Los criterios editoriales y de consulta secundaria se recogen en
+[`docs/MICROCOPY.md`](docs/MICROCOPY.md).
 
 ## Limitaciones conocidas
 

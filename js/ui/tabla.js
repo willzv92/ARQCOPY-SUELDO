@@ -23,10 +23,8 @@ function generarDias() {
   document.getElementById('btnEjemplo').style.display      = 'inline-flex';
 
   // Etiqueta del período
-  const inicioLabel = diaInicio > 1 ? ` — inicio: día ${diaInicio}` : '';
-  const finLabel    = diasFin < total ? ` — retiro: día ${diasFin}` : '';
   document.getElementById('labelPeriodo').textContent =
-    `${MESES[mes]} ${anio} — ${total} días${inicioLabel}${finLabel}`;
+    `${MESES[mes]} ${anio} · días ${diaInicio}–${diasFin}`;
 
   // Construir filas de la tabla — solo crear las que no existen
   const tbody = document.getElementById('tbodyDias');
@@ -62,7 +60,7 @@ function generarDias() {
           </div>
         </td>
         <td colspan="4" style="text-align:center;">
-          <span class="hours-badge badge-no-laborado">No laboró</span>
+          <span class="hours-badge badge-no-laborado">Fuera de período</span>
         </td>
         <td id="horasTrab_${d}"><span class="hours-badge badge-no-laborado">—</span></td>
         <td id="horasExtra25_${d}"><span class="hours-badge badge-no-laborado">—</span></td>
@@ -284,21 +282,19 @@ function actualizarStats(acum) {
   // Construir mensaje de días sin horario
   let msgSinHorario = '';
   if (diasSinHorario && diasSinHorario.length > 0) {
-    msgSinHorario = `${diasSinHorario.length} día(s) sin horario: ${diasSinHorario.join(', ')}`;
+    msgSinHorario = `Revisar días: ${diasSinHorario.join(', ')}`;
   }
 
   statsGrid.innerHTML = [
-    tarjetaEstadistica('Días del Mes', diasRealesMes),
-    tarjetaEstadistica('Días de Contrato', diasEnContrato),
-    tarjetaEstadistica('Días Libres / Feriados', diasLibres),
-    tarjetaEstadistica('Valor Hora', fmtSol(valorHoraPara(readState().sueldoBase))),
-    tarjetaEstadistica('H. Extras 25 %', `${totalExtras_25.toFixed(2)}h`, 'stat-card--extra'),
-    tarjetaEstadistica('H. Extras 35 %', `${totalExtras_35.toFixed(2)}h`, 'stat-card--extra'),
-    tarjetaEstadistica('Pago H. Extras', fmtSol(s.pagoExtras), 'stat-card--extra'),
-    horasNoCubiertas > 0 ? tarjetaEstadistica('Horas sin cubrir', `${horasNoCubiertas.toFixed(2)}h`, 'stat-card--warning') : '',
-    tarjetaEstadistica('Sueldo Bruto', fmtSol(s.bruto)),
-    tarjetaEstadistica('Sueldo Neto', fmtSol(s.neto), 'stat-card--neto'),
-    msgSinHorario ? tarjetaEstadistica('Sin Horario', msgSinHorario, 'stat-card--warning stat-card--pending') : '',
+    tarjetaEstadistica('Días del mes', diasRealesMes),
+    tarjetaEstadistica('Días de contrato', diasEnContrato),
+    tarjetaEstadistica('Libres / feriados', diasLibres),
+    tarjetaEstadistica('Valor hora', fmtSol(valorHoraPara(readState().sueldoBase))),
+    tarjetaEstadistica('Extras 25 % netas', `${totalExtras_25.toFixed(2)}h`, 'stat-card--extra'),
+    tarjetaEstadistica('Extras 35 % netas', `${totalExtras_35.toFixed(2)}h`, 'stat-card--extra'),
+    tarjetaEstadistica('Pago de extras', fmtSol(s.pagoExtras), 'stat-card--extra'),
+    horasNoCubiertas > 0 ? tarjetaEstadistica('Déficit pendiente', `${horasNoCubiertas.toFixed(2)}h`, 'stat-card--warning') : '',
+    msgSinHorario ? tarjetaEstadistica('Horario pendiente', msgSinHorario, 'stat-card--warning stat-card--pending') : '',
   ].join('');
   actualizarResumenFinanciero(document.querySelectorAll('#tbodyDias tr[data-dia]').length ? s : null);
 }

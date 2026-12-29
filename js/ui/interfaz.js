@@ -17,7 +17,7 @@ function sincronizarVistaUI() {
   });
   const estado = document.getElementById('estadoPlanilla');
   estado.classList.toggle('is-active', hayDias);
-  estado.lastElementChild.textContent = hayDias ? 'En preparación' : 'Sin iniciar';
+  estado.lastElementChild.textContent = hayDias ? 'En edición' : 'Sin generar';
   const mes = document.getElementById('mes');
   const anio = document.getElementById('anio');
   document.getElementById('periodoActual').textContent = `${MESES[Number(mes.value)]} ${anio.value}`;
@@ -25,6 +25,13 @@ function sincronizarVistaUI() {
   document.querySelectorAll('#tbodyDias input').forEach(input => {
     input.setAttribute('aria-invalid', String(!input.disabled && input.classList.contains('input-error')));
   });
+  actualizarAyudaTabla();
+}
+
+function actualizarAyudaTabla() {
+  const tabla = document.querySelector('.table-wrap');
+  const ayuda = document.getElementById('ayudaTabla');
+  if (tabla && ayuda && tabla.clientWidth) ayuda.hidden = tabla.scrollWidth <= tabla.clientWidth;
 }
 
 (function iniciarInterfaz() {
@@ -127,6 +134,7 @@ function sincronizarVistaUI() {
     document.querySelectorAll('.step-section').forEach(seccion => observer.observe(seccion));
   }
   if (mobile.addEventListener) mobile.addEventListener('change', () => cerrarMenu());
+  window.addEventListener('resize', actualizarAyudaTabla);
   cerrarMenu(false);
   sincronizarVistaUI();
 })();

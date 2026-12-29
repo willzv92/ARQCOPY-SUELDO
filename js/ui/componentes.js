@@ -35,6 +35,18 @@ function tarjetaEstadistica(label, valor, variante = '') {
   return `<div class="stat-card ${variante}"><span class="stat-label">${label}</span><span class="stat-value">${valor}</span></div>`;
 }
 
+function textoDias(cantidad) {
+  return `${cantidad} ${cantidad === 1 ? 'día' : 'días'}`;
+}
+
+function etiquetaRegimen(s) {
+  return s.tasaSeguro > 0 ? s.labelSeguro.split(' — ')[0] : 'Sin afiliación';
+}
+
+function consultaCalculo(etiqueta, contenido) {
+  return `<details class="calculation-disclosure"><summary aria-label="Cálculo: ${etiqueta}">Ver cálculo</summary><div class="calculation-breakdown">${contenido}</div></details>`;
+}
+
 /* Recibe exclusivamente los resultados del motor existente. */
 function actualizarResumenFinanciero(s) {
   const valores = {
@@ -42,7 +54,7 @@ function actualizarResumenFinanciero(s) {
     resumenSeguro: s ? fmtSol(s.descuentoSeguro) : '—',
     resumenDescuentos: s ? fmtSol(s.totalDescAdicional) : '—',
     resumenNeto: s ? fmtSol(s.neto) : '—',
-    resumenSeguroNota: s ? (s.tasaSeguro > 0 ? `${s.diasSeguro} día(s) para seguro` : 'Empleado no inscrito') : 'Según tu período de trabajo',
+    resumenSeguroNota: s ? (s.tasaSeguro > 0 ? `${textoDias(s.diasSeguro)} de aporte` : 'Sin afiliación') : 'Días aportables según contrato',
   };
   Object.entries(valores).forEach(([id, texto]) => {
     const el = document.getElementById(id);

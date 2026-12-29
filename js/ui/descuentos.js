@@ -13,8 +13,8 @@ function agregarDescuento() {
   div.className  = 'descuento-item';
   div.id         = `descItem_${id}`;
   div.innerHTML  = `
-    <div class="descuento-field"><label for="descConcepto_${id}">Concepto del descuento</label>
-    <input type="text" placeholder="Ej. Adelanto de sueldo" id="descConcepto_${id}" /></div>
+    <div class="descuento-field"><label for="descConcepto_${id}">Concepto</label>
+    <input type="text" placeholder="Ej. Adelanto" id="descConcepto_${id}" /></div>
     <div class="descuento-field"><label for="descMonto_${id}">Importe (S/)</label><div class="amount-wrap">
       <input type="number" placeholder="0.00" min="0" step="0.01"
              id="descMonto_${id}" data-action="desc-input" data-id="${id}" />

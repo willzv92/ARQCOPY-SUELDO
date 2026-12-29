@@ -42,8 +42,8 @@ function actualizarInfoSeguro(acum) {
   const descCalc    = baseSeguro * tasa;
 
   banner.style.display = 'flex';
-  texto.textContent = `${label}: período del día ${diaInicio} al día ${diaFin}, excluyendo faltas e incluyendo libres y feriados. `
-    + `Base proporcional = ${fmtSol(sueldoBase)} × (${diasSeguro}/30 días) = ${fmtSol(baseSeguro)} → descuento = ${fmtSol(descCalc)}.`;
+  texto.textContent = `${label} · días ${diaInicio}–${diaFin}. `
+    + `Base: ${fmtSol(sueldoBase)} × (${diasSeguro}/30 días) = ${fmtSol(baseSeguro)}. Aporte: ${fmtSol(descCalc)}.`;
 }
 
 /* ============================================================
@@ -68,12 +68,11 @@ function actualizarInfoDiaInicio() {
 
   const diasAntes = dia - 1;
   const diasDespues = total - diasFin;
-  let msg = `Contrato del día ${dia} al día ${diasFin} de ${MESES[mes]} ${anio} `
-    + `(${diasEnContrato} día(s) de contrato). `
-    + `Valor día: S/ ${valorDia.toFixed(2)}. Sueldo base máximo del período: S/ ${sueldoMaximo.toFixed(2)}.`;
+  let msg = `${MESES[mes]} ${anio} · días ${dia}–${diasFin} (${textoDias(diasEnContrato)}). `
+    + `Valor día: S/ ${valorDia.toFixed(2)}. Base del período: S/ ${sueldoMaximo.toFixed(2)}.`;
 
-  if (diasAntes > 0) msg += ` Los primeros ${diasAntes} día(s) del mes no se pagan.`;
-  if (diasDespues > 0) msg += ` Después del día ${diasFin} no se pagan días.`;
+  if (diasAntes > 0) msg += ` Sin pago: ${textoDias(diasAntes)} antes del inicio.`;
+  if (diasDespues > 0) msg += ` Sin pago después del día ${diasFin} (${textoDias(diasDespues)}).`;
 
   banner.style.display = 'flex';
   texto.textContent = msg;
@@ -89,24 +88,6 @@ function actualizarInfoSueldoBase() {
   if (!banner || !texto) return;
 
   const vh      = valorHoraPara(base);
-  const esDefecto = base === SUELDO_BASE;
   banner.style.display = 'flex';
-  texto.textContent = `Valor hora: ${fmtSol(vh)} (S/ ${base.toLocaleString('es-PE')} ÷ 30 ÷ 8).`
-    + (esDefecto ? ' Usando el sueldo mínimo vigente.' : ' Sueldo base personalizado para este período.');
-}
-
-/* ============================================================
-   INFO DE SUELDO BASE Y VALOR HORA DERIVADO
-   ============================================================ */
-function actualizarInfoSueldoBase() {
-  const { sueldoBase: base } = readState();
-  const banner  = document.getElementById('sueldoBaseInfo');
-  const texto   = document.getElementById('sueldoBaseInfoText');
-  if (!banner || !texto) return;
-
-  const vh      = valorHoraPara(base);
-  const esDefecto = base === SUELDO_BASE;
-  banner.style.display = 'flex';
-  texto.textContent = `Valor hora: ${fmtSol(vh)} (S/ ${base.toLocaleString('es-PE')} ÷ 30 ÷ 8).`
-    + (esDefecto ? ' Usando el sueldo mínimo vigente.' : ' Sueldo base personalizado para este período.');
+  texto.textContent = `Valor hora: ${fmtSol(vh)}. Base: ${fmtSol(base)} ÷ 30 ÷ 8; truncado a 2 decimales.`;
 }

@@ -68,7 +68,7 @@ function llenarEjemplo() {
    LIMPIAR TODO
    ============================================================ */
 function limpiarTodo() {
-  if (!confirm('¿Desea limpiar todos los datos ingresados?')) return;
+  if (!confirm('¿Limpiar el registro actual? Los cambios no exportados se perderán.')) return;
 
   document.getElementById('nombreEmpleado').value = '';
   document.getElementById('mes').value  = new Date().getMonth();

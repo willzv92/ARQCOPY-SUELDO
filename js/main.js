@@ -86,7 +86,7 @@ function actualizarBannerCamposPendientes() {
     }
     banner.innerHTML = `
       ${iconoUI('alerta')}
-      <span>Faltan campos por completar — días: ${faltantes.join(', ')}</span>
+      <span>Revisa el horario de los días: ${faltantes.join(', ')}.</span>
     `;
     banner.style.display = 'flex';
   } else if (banner) {

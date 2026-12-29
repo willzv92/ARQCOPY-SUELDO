@@ -5,7 +5,7 @@
    ============================================================ */
 function calcularYMostrar() {
   const { nombre: nombreRaw, mes, anio, diaInicio: diaInicioV, sueldoBase } = readState();
-  const nombre = nombreRaw || 'Empleado Sin Nombre';
+  const nombre = nombreRaw || 'Empleado sin nombre';
 
   // Un solo barrido de la tabla, compartido por totales y resumen
   const acum = acumularAsistencia();
@@ -44,19 +44,19 @@ function renderBoleta({ mes, anio, nombre, hoy, s, resumen, sueldoBase,
 
   // ── Sueldo base: (sueldoBase / 30) × días de contrato ──
   const labelSueldoBase = diaInicioV > 1 || diasEnContrato < DIAS_MES_BASE
-    ? `Sueldo Base Prorrateado (${fmtSol(sueldoBase)} ÷ 30 × ${diasEnContrato} días)`
-    : `Sueldo Base Mensual (mes completo)`;
+    ? 'Sueldo base proporcional'
+    : 'Sueldo base';
 
   const rowSueldoBase = `
     <div class="boleta-row">
-      <span class="label">${labelSueldoBase}</span>
+      <div class="label">${labelSueldoBase}${consultaCalculo('Sueldo base', `${fmtSol(sueldoBase)} ÷ 30 × ${textoDias(diasEnContrato)}`)}</div>
       <span class="value">${fmtSol(s.sueldoBaseMax)}</span>
     </div>`;
 
   const rowDescuentoFaltas = horasNoCubiertas > 0
     ? `
       <div class="boleta-row">
-        <span class="label desc">Descuento faltas (${horasNoCubiertas.toFixed(2)} h × ${fmtSol(s.valorHora)} h)</span>
+        <div class="label desc">Faltas no compensadas${consultaCalculo('Faltas no compensadas', `${horasNoCubiertas.toFixed(2)} h × ${fmtSol(s.valorHora)}/h`)}</div>
         <span class="value desc">- ${fmtSol(s.descuentoFaltas)}</span>
       </div>`
     : '';
@@ -66,14 +66,14 @@ function renderBoleta({ mes, anio, nombre, hoy, s, resumen, sueldoBase,
   if (s.extras_25 > 0) {
     rowsExtras += `
       <div class="boleta-row">
-        <span class="label">H. Extras netas 25 % (${fmtHrs(s.extras_25)} × ${fmtSol(s.valorHora * (1 + TASA_EXTRA_25))})</span>
+        <div class="label">Horas extra 25 %${consultaCalculo('Horas extra 25 %', `${fmtHrs(s.extras_25)} × ${fmtSol(s.valorHora * (1 + TASA_EXTRA_25))}/h · horas netas, después de compensar faltas`)}</div>
         <span class="value extra">+ ${fmtSol(s.extras_25 * s.valorHora * (1 + TASA_EXTRA_25))}</span>
       </div>`;
   }
   if (s.extras_35 > 0) {
     rowsExtras += `
       <div class="boleta-row">
-        <span class="label">H. Extras netas 35 % (${fmtHrs(s.extras_35)} × ${fmtSol(s.valorHora * (1 + TASA_EXTRA_35))})</span>
+        <div class="label">Horas extra 35 %${consultaCalculo('Horas extra 35 %', `${fmtHrs(s.extras_35)} × ${fmtSol(s.valorHora * (1 + TASA_EXTRA_35))}/h · horas netas, después de compensar faltas`)}</div>
         <span class="value extra">+ ${fmtSol(s.extras_35 * s.valorHora * (1 + TASA_EXTRA_35))}</span>
       </div>`;
   }
@@ -82,9 +82,7 @@ function renderBoleta({ mes, anio, nombre, hoy, s, resumen, sueldoBase,
   const horasCompensadas = (s.extrasUsadas_25 || 0) + (s.extrasUsadas_35 || 0);
   const rowCompensacion = horasCompensadas > 0 ? `
       <div class="boleta-row boleta-row--informativa">
-        <span class="label">
-          H. Extras usadas para cubrir faltas (${fmtHrs(horasCompensadas)}) — no se pagan
-        </span>
+        <div class="label">Compensación de faltas<small class="concept-note">${fmtHrs(horasCompensadas)} de extras · sin pago</small></div>
         <span class="value">—</span>
       </div>` : '';
 
@@ -93,7 +91,7 @@ function renderBoleta({ mes, anio, nombre, hoy, s, resumen, sueldoBase,
   if (s.descuentoSeguro > 0) {
     seccionSeguro = `
       <div class="boleta-row">
-        <span class="label">${s.labelSeguro} — base: ${fmtSol(sueldoBase)} ÷ 30 × ${s.diasSeguro} días sin faltas = ${fmtSol(s.baseSeguro)}</span>
+        <div class="label">${etiquetaRegimen(s)}${consultaCalculo('Aporte previsional', `Base: ${fmtSol(sueldoBase)} ÷ 30 × ${textoDias(s.diasSeguro)} = ${fmtSol(s.baseSeguro)}. Excluye faltas; incluye libres y feriados.`)}</div>
         <span class="value desc">- ${fmtSol(s.descuentoSeguro)}</span>
       </div>`;
   }
@@ -113,12 +111,7 @@ function renderBoleta({ mes, anio, nombre, hoy, s, resumen, sueldoBase,
 
   // ── Ítem: Días Debe (lista detallada de días con falta total)
   const diasDebeDetalle = resumen.diasDebeList.length > 0
-    ? resumen.diasDebeList.map(dd => {
-        const horasTotalMin = Math.round(dd.horas * 60);
-        const hh = String(Math.floor(horasTotalMin / 60)).padStart(2, '0');
-        const mm = String(horasTotalMin % 60).padStart(2, '0');
-        return `Día ${dd.dia} ${dd.nombre} = ${hh}:${mm} = ${dd.horas.toFixed(2)}h`;
-      }).join('<br>')
+    ? resumen.diasDebeList.map(dd => `Día ${dd.dia} ${dd.nombre} · ${fmtHrs(dd.horas)}`).join('<br>')
     : '—';
 
   const diasDebeHorasTotal = resumen.diasDebeList.reduce((s, d) => s + d.horas, 0);
@@ -128,27 +121,24 @@ function renderBoleta({ mes, anio, nombre, hoy, s, resumen, sueldoBase,
     return `<div class="resumen-item ${clases}">
       <span class="resumen-label">${label}</span>
       <span class="resumen-value">${value}</span>
-      <span class="resumen-note">${note}</span>
+      ${note ? `<span class="resumen-note">${note}</span>` : ''}
       ${noteFinal ? `<span class="resumen-note--total">${noteFinal}</span>` : ''}
     </div>`;
   }
 
   const resumenHTML = `
-    <div class="boleta-resumen">
-      <div class="boleta-section-title">Resumen de asistencia</div>
+    <details class="boleta-resumen consultation">
+      <summary class="boleta-section-title">Detalle de asistencia</summary>
       <div class="resumen-grid">
-        ${tarjetaResumen('resumen-item--extra25', 'Horas Extras 25%',
-          resumen.extrasPool_25 > 0 ? fmtResumenHoras(resumen.extrasPool_25) : '00:00 = 0.00h', 'Brutas, sin descontar déficit')}
-        ${tarjetaResumen('resumen-item--extra35', 'Horas Extras 35%',
-          resumen.extrasPool_35 > 0 ? fmtResumenHoras(resumen.extrasPool_35) : '00:00 = 0.00h', 'Brutas, sin descontar déficit')}
-        ${tarjetaResumen('resumen-item--debe', 'Horas Debe',
-          resumen.horasDebe > 0 ? fmtResumenHoras(resumen.horasDebe) : '00:00 = 0.00h', 'Días con jornada incompleta')}
-        ${tarjetaResumen('resumen-item--diasdebe', 'Días Debe', diasDebeDetalle, '',
-          diasDebeHorasTotal > 0 ? 'Total: ' + fmtResumenHoras(diasDebeHorasTotal) : '')}
-        ${tarjetaResumen('resumen-item--adescontar', 'Horas a Descontar',
-          fmtResumenHoras(resumen.horasADescontar), 'Horas Debe + Días Debe')}
+        ${tarjetaResumen('resumen-item--extra25', 'Extras 25 % brutas', fmtHrs(resumen.extrasPool_25), '')}
+        ${tarjetaResumen('resumen-item--extra35', 'Extras 35 % brutas', fmtHrs(resumen.extrasPool_35), '')}
+        ${tarjetaResumen('resumen-item--debe', 'Jornadas incompletas', fmtHrs(resumen.horasDebe), '')}
+        ${tarjetaResumen('resumen-item--diasdebe', 'Faltas', diasDebeDetalle, '',
+          diasDebeHorasTotal > 0 ? 'Total: ' + fmtHrs(diasDebeHorasTotal) : '')}
+        ${tarjetaResumen('resumen-item--adescontar', 'Déficit bruto',
+          fmtHrs(resumen.horasADescontar), 'Antes de compensar horas extra.')}
       </div>
-    </div>
+    </details>
   `;
 
 
@@ -158,23 +148,22 @@ function renderBoleta({ mes, anio, nombre, hoy, s, resumen, sueldoBase,
       <div class="boleta-header">
         <div>
           <div class="boleta-brand">Arq<span>-Copy</span></div>
-          <div class="boleta-tipo">Boleta de Pago</div>
+          <div class="boleta-tipo">Boleta de pago</div>
         </div>
         <div class="boleta-periodo-text">
           Período: ${MESES[mes]} ${anio}<br>
-          Emitida: ${hoy}
+          Emisión: ${hoy}
         </div>
       </div>
 
       <div class="boleta-empleado">
         <h3>${nombre}</h3>
-        <p>
-          Seguro: ${s.labelSeguro}
-          &nbsp;|&nbsp;
-          Días de contrato: ${diasEnContrato} de ${diasRealesMes}${diaInicioV > 1 ? ` (inicio día ${diaInicioV})` : ''} &nbsp;|&nbsp; Horas regl.: ${horasRegla}h
-          &nbsp;|&nbsp;
-          Valor hora: ${fmtSol(s.valorHora)}
-        </p>
+        <dl class="boleta-meta">
+          <div><dt>Régimen</dt><dd>${etiquetaRegimen(s)}</dd></div>
+          <div><dt>Contrato</dt><dd data-meta="contrato">${diasEnContrato} de ${diasRealesMes} días${diaInicioV > 1 ? ` · inicio ${diaInicioV}` : ''}</dd></div>
+          <div><dt>Horas requeridas</dt><dd>${fmtHrs(horasRegla)}</dd></div>
+          <div><dt>Valor hora</dt><dd>${fmtSol(s.valorHora)}</dd></div>
+        </dl>
       </div>
 
       <!-- INGRESOS -->
@@ -185,7 +174,7 @@ function renderBoleta({ mes, anio, nombre, hoy, s, resumen, sueldoBase,
         ${rowCompensacion}
         ${rowsExtras}
         <div class="boleta-subtotal">
-          <span>Total Ingresos (Bruto)</span>
+          <span>Total ingresos (bruto)</span>
           <span class="value">${fmtSol(s.bruto)}</span>
         </div>
       </div>
@@ -197,7 +186,7 @@ function renderBoleta({ mes, anio, nombre, hoy, s, resumen, sueldoBase,
         ${seccionSeguro}
         ${rowsDescAdicional}
         <div class="boleta-subtotal boleta-subtotal--descuento">
-          <span>Total Descuentos</span>
+          <span>Total descuentos</span>
           <span class="value">- ${fmtSol(s.descuentoSeguro + s.totalDescAdicional)}</span>
         </div>
       </div>` : ''}
@@ -205,7 +194,7 @@ function renderBoleta({ mes, anio, nombre, hoy, s, resumen, sueldoBase,
       <hr class="boleta-divider" />
 
       <div class="boleta-total">
-        <span class="label">Sueldo Neto a Pagar</span>
+        <span class="label">Neto a pagar</span>
         <span class="value">${fmtSol(s.neto)}</span>
       </div>
 
@@ -216,7 +205,7 @@ function renderBoleta({ mes, anio, nombre, hoy, s, resumen, sueldoBase,
       <div class="boleta-actions">
         <button type="button" class="btn btn-ghost btn-sm" data-action="imprimir">
           ${iconoUI('imprimir')}
-          Imprimir / Guardar PDF
+          Imprimir / PDF
         </button>
       </div>
     </div>
@@ -230,11 +219,13 @@ function renderBoleta({ mes, anio, nombre, hoy, s, resumen, sueldoBase,
    ============================================================ */
 function imprimirBoleta() {
   const boletaEl = document.querySelector('#boletaContainer .boleta');
-  if (!boletaEl) { alert('Primero genera la boleta de pago.'); return; }
+  if (!boletaEl) { alert('Genera la boleta antes de imprimir.'); return; }
 
   // Clonar la boleta y quitar el botón de imprimir
   const clone = boletaEl.cloneNode(true);
   clone.querySelector('.boleta-actions')?.remove();
+  // El PDF conserva todo el detalle aunque esté plegado en pantalla.
+  clone.querySelectorAll('details').forEach(detalle => { detalle.open = true; });
   const boletaHTML = clone.outerHTML;
 
   
@@ -256,7 +247,7 @@ function imprimirBoleta() {
   <meta charset="UTF-8"/>
   <title>Boleta Arq-Copy</title>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet"/>
-  <link rel="stylesheet" href="css/print.css?v=20261229-impresion-1"/>
+  <link rel="stylesheet" href="css/print.css?v=20261229-textos-1"/>
 </head>
 <body>${boletaHTML}</body>
 </html>`);
