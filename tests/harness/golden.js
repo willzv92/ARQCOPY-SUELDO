@@ -7,6 +7,7 @@
 
    Uso:
      node tests/harness/golden.js --capture   (reescribe fixtures)
+     node tests/harness/golden.js --capture-ui (bloquea cambios en los resultados del motor)
      node tests/harness/golden.js --verify    (compara y sale con 1 si hay diff)
    ============================================================ */
 'use strict';
@@ -426,9 +427,9 @@ function ejecutar(def) {
     // Desde la fase 4 el CSS de impresión vive en css/print.css y el iframe
     // lo referencia con <link>. jsdom no descarga recursos externos, así que
     // se lee el archivo desde disco para seguir pudiéndolo comparar.
-    const link = doc.querySelector('link[href$="print.css"]');
+    const link = doc.querySelector('link[href^="css/print.css"]');
     if (link) {
-      printStyle = fs.readFileSync(path.join(ROOT, link.getAttribute('href')), 'utf8');
+      printStyle = fs.readFileSync(path.join(ROOT, link.getAttribute('href').split('?')[0]), 'utf8');
     } else {
       const st = doc.querySelector('style');
       printStyle = st ? st.textContent : '';
@@ -502,7 +503,27 @@ function main() {
   datos._meta.printCSS = [...estilos][0] || '';
   for (const e of Object.values(datos.escenarios)) delete e.printStyle;
 
-  if (mode === '--capture') {
+  if (mode === '--capture-ui') {
+    // Un rediseño puede cambiar HTML/CSS, pero no debe aprobar cifras nuevas
+    // por el mero hecho de regenerar las capturas visuales.
+    const anterior = JSON.parse(fs.readFileSync(FIXTURES, 'utf8'));
+    const camposProtegidos = ['config', 'textos', 'totals', 'sueldo', 'resumen', 'filas'];
+    const idsAnteriores = Object.keys(anterior.escenarios).sort();
+    const idsActuales = Object.keys(datos.escenarios).sort();
+    if (JSON.stringify(idsAnteriores) !== JSON.stringify(idsActuales)) {
+      throw new Error('Captura UI bloqueada: cambió la lista de escenarios.');
+    }
+    for (const id of idsAnteriores) {
+      for (const campo of camposProtegidos) {
+        if (JSON.stringify(anterior.escenarios[id][campo]) !== JSON.stringify(datos.escenarios[id][campo])) {
+          throw new Error(`Captura UI bloqueada: cambió ${id}.${campo}. Revisa los resultados antes de continuar.`);
+        }
+      }
+    }
+    process.stderr.write(`\n✔ Los ${idsAnteriores.length} escenarios conservan íntegros los resultados anteriores al rediseño.\n`);
+  }
+
+  if (mode === '--capture' || mode === '--capture-ui') {
     fs.mkdirSync(path.dirname(FIXTURES), { recursive: true });
     fs.writeFileSync(FIXTURES, JSON.stringify(datos, null, 2) + '\n', 'utf8');
     process.stderr.write(

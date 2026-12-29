@@ -3,296 +3,181 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Arq-Copy — Planilla de Sueldos</title>
+  <meta name="theme-color" content="#142337" />
+  <title>Planilla de sueldos · Arq-Copy</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=20261229-totales-2" />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css?v=20261229-diseno-2" />
 </head>
 <body>
+  <a class="skip-link" href="#contenido">Saltar al contenido</a>
 
-  <!-- ===================== HEADER ===================== -->
-  <header class="site-header">
-    <div class="header-inner">
-      <div class="brand">
-        <div class="brand-logo" aria-hidden="true">
-          <svg width="38" height="38" viewBox="0 0 38 38" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <rect width="38" height="38" rx="10" fill="rgba(255,255,255,0.12)"/>
-            <rect x="8" y="17" width="22" height="5" rx="2.5" fill="#5ab4e0"/>
-            <polygon points="8,24 30,24 24,34 14,34" fill="#5ab4e0" opacity="0.75"/>
-            <text x="10" y="16" font-size="13" fill="#fff" font-weight="700" font-family="sans-serif">Arq</text>
-          </svg>
-        </div>
-        <div class="brand-text">
-          <h1 class="brand-name">Arq-Copy</h1>
-          <span class="brand-sub">Sistema de Planilla</span>
-        </div>
-      </div>
-      <div class="header-badge">
-        <span class="badge-dot"></span>
-        <span>Sueldo Mínimo Vigente: S/ 1,230</span>
-      </div>
+  <aside class="sidebar" id="menuLateral" aria-label="Navegación de la planilla">
+    <a class="brand" href="#contenido" aria-label="Arq-Copy, inicio">
+      <span class="brand-mark" aria-hidden="true">a<span>.</span></span>
+      <span class="brand-text"><strong>Arq-Copy</strong><span>Gestión de planillas</span></span>
+    </a>
+    <button type="button" class="icon-button sidebar-close" data-ui="cerrar-menu" aria-label="Cerrar menú"><span data-icon="cerrar"></span></button>
+    <div class="workspace-label"><span class="workspace-avatar" aria-hidden="true">AC</span><span>Espacio de trabajo<strong>Administración</strong></span></div>
+    <p class="nav-label">PLANILLA MENSUAL</p>
+    <nav class="sidebar-nav" aria-label="Secciones">
+      <a href="#stepEmpleado" data-section="stepEmpleado" aria-current="step"><span data-icon="usuario"></span><span>Datos del empleado</span><span class="nav-step">01</span></a>
+      <a href="#stepAsistencia" data-section="stepAsistencia" aria-disabled="true" tabindex="-1"><span data-icon="calendario"></span><span>Asistencia</span><span class="nav-step">02</span></a>
+      <a href="#stepDescuentos" data-section="stepDescuentos" aria-disabled="true" tabindex="-1"><span data-icon="ajustes"></span><span>Descuentos</span><span class="nav-step">03</span></a>
+      <a href="#stepResumen" data-section="stepResumen" aria-disabled="true" tabindex="-1"><span data-icon="documento"></span><span>Resumen y boleta</span><span class="nav-step">04</span></a>
+    </nav>
+    <div class="sidebar-bottom">
+      <div class="local-note"><span data-icon="escudo"></span><strong>Tu información, contigo</strong><p>Exporta tu avance para conservarlo y continuar después.</p></div>
+      <div class="sidebar-meta"><span class="status-dot" aria-hidden="true"></span> Planilla Perú <span>PEN · S/</span></div>
     </div>
-  </header>
+  </aside>
+  <button type="button" class="sidebar-backdrop" data-ui="cerrar-menu" aria-label="Cerrar navegación" hidden tabindex="-1"></button>
 
-  <!-- ===================== MAIN ===================== -->
-  <main class="container">
+  <div class="app-shell" id="appShell">
+    <header class="topbar">
+      <div class="topbar-location">
+        <button type="button" class="icon-button menu-button" id="abrirMenu" data-ui="abrir-menu" aria-label="Abrir menú de navegación" aria-expanded="false" aria-controls="menuLateral"><span data-icon="menu"></span></button>
+        <span class="breadcrumb"><span data-icon="inicio"></span><span>Administración</span><span class="breadcrumb-divider">/</span><strong>Planilla mensual</strong></span>
+      </div>
+      <div class="topbar-context"><span class="local-badge"><span data-icon="dispositivo"></span> Cálculo local</span><span class="topbar-divider"></span><span class="user-avatar" aria-label="Espacio Arq-Copy">AC</span></div>
+      <div class="loading-bar" role="progressbar" aria-label="Importando avance" hidden id="cargaImportacion"></div>
+    </header>
 
-    <!-- STEP 1: DATOS DEL EMPLEADO -->
-    <section class="step-section" id="stepEmpleado">
-      <div class="step-header">
-        <span class="step-number">01</span>
-        <div>
-          <h2 class="step-title">Datos del Empleado</h2>
-          <p class="step-desc">Complete la información personal y el período de planilla</p>
-        </div>
+    <main class="container" id="contenido" tabindex="-1">
+      <div class="page-heading">
+        <div><p class="eyebrow">GESTIÓN DE REMUNERACIONES</p><h1>Planilla de sueldos</h1><p class="page-description">Organiza la asistencia y prepara tu boleta, en un solo lugar.</p></div>
+        <div class="page-context"><span class="period-chip"><span data-icon="calendario"></span><span id="periodoActual">Período de planilla</span></span><span class="state-chip" id="estadoPlanilla"><span class="status-dot" aria-hidden="true"></span><span>Sin iniciar</span></span></div>
       </div>
 
-      <div class="card">
-        <div class="form-grid">
-          <div class="form-group col-2">
-            <label for="nombreEmpleado">Nombres y Apellido</label>
-            <input type="text" id="nombreEmpleado" placeholder="Ej: Juan Carlos Flores Ríos" autocomplete="off" />
+      <section class="financial-grid" aria-label="Vista previa financiera del período">
+        <article class="financial-card">
+          <div class="financial-card-heading">
+            <h2>Sueldo bruto</h2><span class="metric-icon" data-icon="cartera"></span>
           </div>
-
-          <div class="form-group">
-            <label for="mes">Mes</label>
-            <select id="mes">
-              <option value="0">Enero</option>
-              <option value="1">Febrero</option>
-              <option value="2">Marzo</option>
-              <option value="3">Abril</option>
-              <option value="4">Mayo</option>
-              <option value="5">Junio</option>
-              <option value="6">Julio</option>
-              <option value="7">Agosto</option>
-              <option value="8">Septiembre</option>
-              <option value="9">Octubre</option>
-              <option value="10">Noviembre</option>
-              <option value="11">Diciembre</option>
-            </select>
+          <output id="resumenBruto" aria-label="Sueldo bruto">—</output>
+          <p>Base ajustada + horas extras</p>
+        </article>
+        <article class="financial-card">
+          <div class="financial-card-heading">
+            <h2>Aporte AFP / ONP</h2><span class="metric-icon" data-icon="escudo"></span>
           </div>
-
-          <div class="form-group">
-            <label for="anio">Año</label>
-            <select id="anio"></select>
+          <output id="resumenSeguro" aria-label="Aporte AFP u ONP">—</output>
+          <p id="resumenSeguroNota">Según tu período de trabajo</p>
+        </article>
+        <article class="financial-card">
+          <div class="financial-card-heading">
+            <h2>Otros descuentos</h2><span class="metric-icon" data-icon="ajustes"></span>
           </div>
-
-          <div class="form-group">
-            <label for="seguro">Tipo de Seguro Social</label>
-            <select id="seguro" data-action="seguro-change">
-              <option value="ninguno">No Inscrito</option>
-              <option value="afp">AFP</option>
-              <option value="onp">ONP</option>
-            </select>
+          <output id="resumenDescuentos" aria-label="Descuentos adicionales">—</output>
+          <p>Adelantos, consumos y otros</p>
+        </article>
+        <article class="financial-card financial-card--neto">
+          <div class="financial-card-heading">
+            <h2>Neto a pagar</h2><span class="metric-icon" data-icon="flecha"></span>
           </div>
+          <output id="resumenNeto" aria-label="Sueldo neto a pagar">—</output>
+          <p>Importe final del período</p>
+        </article>
+      </section>
+      <p class="preview-note"><span data-icon="informacion"></span> Vista previa: los importes se actualizan con tu registro de asistencia.</p>
 
-        </div>
+      <section class="step-section" id="stepEmpleado" aria-labelledby="tituloEmpleado" tabindex="-1">
+        <div class="step-header"><div class="section-heading"><span class="step-number">01</span><div><h2 class="step-title" id="tituloEmpleado">Datos del empleado</h2><p class="step-desc">Configura el período y las condiciones de la planilla.</p></div></div><span class="section-tag"><span data-icon="editar"></span> Campos editables</span></div>
+        <div class="card employee-card">
+          <fieldset class="form-section"><legend><span data-icon="usuario"></span> Empleado y período</legend><div class="form-grid">
+            <div class="form-group col-2"><label for="nombreEmpleado">Nombres y apellidos</label><input type="text" id="nombreEmpleado" placeholder="Ej. Juan Carlos Flores Ríos" autocomplete="name" /></div>
+            <div class="form-group"><label for="mes">Mes</label><select id="mes"><option value="0">Enero</option><option value="1">Febrero</option><option value="2">Marzo</option><option value="3">Abril</option><option value="4">Mayo</option><option value="5">Junio</option><option value="6">Julio</option><option value="7">Agosto</option><option value="8">Septiembre</option><option value="9">Octubre</option><option value="10">Noviembre</option><option value="11">Diciembre</option></select></div>
+            <div class="form-group"><label for="anio">Año</label><select id="anio"></select></div>
+          </div></fieldset>
 
-        <!-- Sueldo base del período (variable en el tiempo; aplica a todos los empleados del mes) -->
-        <div class="form-group" id="grupoSueldoBase" style="max-width:260px; margin-bottom:16px;">
-          <label for="sueldoBase">💰 Sueldo base del mes (S/)</label>
-          <input type="number" id="sueldoBase" min="0" step="0.01" value=""
-                 placeholder="Default: S/ 1,230 (mínimo vigente)"
-                 data-action="sueldo-base-input" />
-        </div>
-
-        <!-- Valor hora derivado del sueldo base -->
-        <div class="seguro-info" id="sueldoBaseInfo" style="display:none;">
-          <span class="seguro-icon">💡</span>
-          <span id="sueldoBaseInfoText"></span>
-        </div>
-
-        <!-- Día de inicio laboral (fuera del grid para no romper las 4 columnas) -->
-        <div class="form-group" id="grupoDiaInicio" style="max-width:260px; margin-bottom:16px;">
-          <label for="diaInicio">📅 ¿Desde qué día empezó a trabajar?</label>
-          <input type="number" id="diaInicio" min="1" max="31" value="1"
-                 placeholder="1–31 (default: 1)" data-action="dia-inicio-input" />
-        </div>
-
-        <!-- Aviso de días no laborados -->
-        <div class="seguro-info" id="diaInicioInfo" style="display:none;">
-          <span class="seguro-icon">📋</span>
-          <span id="diaInicioInfoText"></span>
-        </div>
-
-        <!-- Día de salida/retiro (opcional; vacío = fin de mes) -->
-        <div class="form-group" id="grupoDiaFin" style="max-width:260px; margin-bottom:16px;">
-          <label for="diaFin">📅 ¿Hasta qué día trabajó? (vacío = fin de mes)</label>
-          <input type="number" id="diaFin" min="1" max="31" value=""
-                 placeholder="Ej: 20" data-action="dia-fin-input" />
-        </div>
-
-        <!-- Info seguro -->
-        <div class="seguro-info" id="seguroInfo" style="display:none;">
-          <span class="seguro-icon">ℹ️</span>
-          <span id="seguroInfoText"></span>
-        </div>
-
-        <!-- Configuración por defecto (horario y almuerzo) -->
-        <div class="form-grid" style="margin-top:16px;">
-          <div class="form-group" style="max-width:180px;">
-            <label for="entradaDefecto">⏰ Entrada por defecto</label>
-            <input type="time" id="entradaDefecto" value="08:30"
-                   data-action="entrada-defecto-input" />
+          <fieldset class="form-section"><legend><span data-icon="cartera"></span> Condiciones de contratación</legend><div class="form-grid">
+            <div class="form-group" id="grupoSueldoBase"><label for="sueldoBase">Sueldo base mensual</label><div class="input-affix"><span aria-hidden="true">S/</span><input type="number" id="sueldoBase" min="0" step="0.01" value="" placeholder="1,230.00" aria-describedby="ayudaSueldo" data-action="sueldo-base-input" /></div><small id="ayudaSueldo">Vacío: mínimo de S/ 1,230.</small></div>
+            <div class="form-group"><label for="seguro">Seguro social</label><select id="seguro" data-action="seguro-change"><option value="ninguno">No Inscrito</option><option value="afp">AFP</option><option value="onp">ONP</option></select><small>Se aplica al período registrado.</small></div>
+            <div class="form-group" id="grupoDiaInicio"><label for="diaInicio">Día de inicio</label><input type="number" id="diaInicio" min="1" max="31" value="1" placeholder="1–31" aria-describedby="ayudaInicio" data-action="dia-inicio-input" /><small id="ayudaInicio">Primer día del período de trabajo.</small></div>
+            <div class="form-group" id="grupoDiaFin"><label for="diaFin">Día de finalización</label><input type="number" id="diaFin" min="1" max="31" value="" placeholder="Fin de mes" aria-describedby="ayudaFin" data-action="dia-fin-input" /><small id="ayudaFin">Vacío: último día del mes.</small></div>
           </div>
-          <div class="form-group" style="max-width:180px;">
-            <label for="salidaDefecto">⏰ Salida por defecto</label>
-            <input type="time" id="salidaDefecto" value="17:00"
-                   data-action="salida-defecto-input" />
+          <div class="info-stack">
+            <div class="seguro-info" id="sueldoBaseInfo" style="display:none;"><span data-icon="informacion"></span><span id="sueldoBaseInfoText"></span></div>
+            <div class="seguro-info" id="diaInicioInfo" style="display:none;"><span data-icon="calendario"></span><span id="diaInicioInfoText"></span></div>
+            <div class="seguro-info" id="seguroInfo" style="display:none;"><span data-icon="escudo"></span><span id="seguroInfoText"></span></div>
+          </div></fieldset>
+
+          <fieldset class="form-section schedule-section"><legend><span data-icon="reloj"></span> Horario predeterminado</legend><div class="schedule-layout"><p>Se usará al crear los días. <br>Después puedes editar cada registro.</p><div class="form-grid form-grid--schedule">
+            <div class="form-group"><label for="entradaDefecto">Hora de entrada</label><input type="time" id="entradaDefecto" value="08:30" data-action="entrada-defecto-input" /></div>
+            <div class="form-group"><label for="salidaDefecto">Hora de salida</label><input type="time" id="salidaDefecto" value="17:00" data-action="salida-defecto-input" /></div>
+            <div class="form-group"><label for="almuerzoDefecto">Almuerzo <span class="label-unit">(min)</span></label><input type="number" id="almuerzoDefecto" min="0" max="240" value="30" data-action="almuerzo-defecto-input" /></div>
+          </div></div></fieldset>
+
+          <div class="card-actions"><div class="actions-row"><button type="button" class="btn btn-primary" data-action="generar-dias"><span data-icon="calendario"></span>Generar Días del Mes<span data-icon="flecha"></span></button><button type="button" class="btn btn-ghost" data-action="llenar-ejemplo" id="btnEjemplo" style="display:none;"><span data-icon="editar"></span>Llenar Ejemplo</button></div><button type="button" class="btn btn-ghost btn-danger" data-action="limpiar"><span data-icon="papelera"></span>Limpiar</button></div>
+        </div>
+      </section>
+
+      <div class="empty-state initial-empty" id="inicioVacio"><span class="empty-icon" data-icon="calendario"></span><div><h2>Tu planilla empieza aquí</h2><p>Completa los datos y genera los días del mes para registrar la asistencia.</p></div><span class="empty-step">Siguiente: asistencia <span data-icon="flecha"></span></span></div>
+
+      <section class="step-section" id="stepAsistencia" style="display:none;" aria-labelledby="tituloAsistencia" tabindex="-1">
+        <div class="step-header"><div class="section-heading"><span class="step-number">02</span><div><h2 class="step-title" id="tituloAsistencia">Registro de asistencia</h2><p class="step-desc" id="labelPeriodo">—</p></div></div><span class="section-tag"><span data-icon="reloj"></span> Registro diario</span></div>
+        <div class="card card-table">
+          <div class="table-toolbar"><p><span data-icon="editar"></span> Edita el estado y el horario de cada día.</p><span class="table-hint" id="ayudaTabla"><span data-icon="desplazar"></span> Desliza para ver todas las columnas</span></div>
+          <div class="table-wrap" tabindex="0" role="region" aria-labelledby="tituloAsistencia" aria-describedby="ayudaTabla">
+            <table id="tablaDias">
+              <caption class="sr-only">Asistencia del mes. Las primeras cinco columnas son de registro; las tres últimas muestran las horas calculadas.</caption>
+              <thead>
+                <tr>
+                  <th scope="col" class="th-dia">Día</th>
+                  <th scope="col">Estado</th>
+                  <th scope="col">Hora Entrada</th>
+                  <th scope="col">Hora Salida</th>
+                  <th scope="col">Almuerzo (min)</th>
+                  <th scope="col" class="th-calculated">Horas Trab.</th>
+                  <th scope="col" class="th-calculated">H. Extras 25 %</th>
+                  <th scope="col" class="th-calculated">H. Extras 35 %</th>
+                </tr>
+              </thead>
+              <tbody id="tbodyDias"></tbody>
+              <tfoot>
+                <tr class="totales-bar" id="totalesBar" style="display:none;">
+                  <th colspan="5" scope="row" class="totales-bar-label">TOTAL DEL MES</th>
+                  <td id="totalHorasTrab" class="totales-bar-val">—</td>
+                  <td id="totalHorasExtra25" class="totales-bar-val totales-bar-extra">—</td>
+                  <td id="totalHorasExtra35" class="totales-bar-val totales-bar-extra">—</td>
+                </tr>
+              </tfoot>
+            </table>
           </div>
-          <div class="form-group" style="max-width:160px;">
-            <label for="almuerzoDefecto">🍽️ Almuerzo (min)</label>
-            <input type="number" id="almuerzoDefecto" min="0" max="240" value="30"
-                   data-action="almuerzo-defecto-input" />
-          </div>
+          <div class="save-toolbar"><div class="save-toolbar-left"><button type="button" class="btn btn-save" data-action="exportar"><span data-icon="descargar"></span>Exportar Avance</button><button type="button" class="btn btn-load" data-ui="seleccionar-archivo"><span data-icon="subir"></span>Importar Avance</button><input type="file" id="inputImportar" accept=".json" hidden data-action="importar" /></div><span class="save-hint"><span data-icon="escudo"></span> Respaldo en archivo JSON</span><span class="save-status" id="saveStatus" role="status" aria-live="polite" aria-atomic="true"></span></div>
         </div>
+      </section>
 
-        <div class="actions-row">
-          <button class="btn btn-primary" data-action="generar-dias">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
-            Generar Días del Mes
-          </button>
-          <button class="btn btn-ghost" data-action="llenar-ejemplo" id="btnEjemplo" style="display:none;">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
-            Llenar Ejemplo
-          </button>
-          <button class="btn btn-ghost btn-danger" data-action="limpiar">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>
-            Limpiar
-          </button>
-        </div>
-      </div>
-    </section>
+      <section class="step-section" id="stepDescuentos" style="display:none;" aria-labelledby="tituloDescuentos" tabindex="-1">
+        <div class="step-header"><div class="section-heading"><span class="step-number">03</span><div><h2 class="step-title" id="tituloDescuentos">Descuentos adicionales</h2><p class="step-desc">Registra adelantos, consumos u otros conceptos del período.</p></div></div><span class="section-tag">Opcional</span></div>
+        <div class="card"><div id="listaDescuentos" class="descuentos-lista"></div><div class="empty-state discounts-empty"><span class="empty-icon" data-icon="ajustes"></span><div><h3>Sin descuentos adicionales</h3><p>Si corresponde, agrega un concepto y su importe.</p></div></div><button type="button" class="btn btn-ghost btn-add" data-action="agregar-descuento"><span data-icon="agregar"></span>Agregar Descuento</button><div class="descuento-total-row" id="descuentoTotalRow" style="display:none;"><span>Total Descuentos Adicionales:</span><span class="descuento-total-val" id="descuentoTotalVal">S/ 0.00</span></div></div>
+      </section>
 
-    <!-- STEP 2: ASISTENCIA -->
-    <section class="step-section" id="stepAsistencia" style="display:none;">
-      <div class="step-header">
-        <span class="step-number">02</span>
-        <div>
-          <h2 class="step-title">Registro de Asistencia</h2>
-          <p class="step-desc" id="labelPeriodo">—</p>
-        </div>
-      </div>
-
-      <div class="card card-table">
-        <div class="table-wrap">
-          <table id="tablaDias">
-            <thead>
-              <tr>
-                <th class="th-dia">Día</th>
-                <th>Estado</th>
-                <th>Hora Entrada</th>
-                <th>Hora Salida</th>
-                <th>Almuerzo (min)</th>
-                <th>Horas Trab.</th>
-                <th>H. Extras 25 %</th>
-                <th>H. Extras 35 %</th>
-              </tr>
-            </thead>
-            <tbody id="tbodyDias"></tbody>
-            <tfoot>
-              <tr class="totales-bar" id="totalesBar" style="display:none;">
-                <th colspan="5" scope="row" class="totales-bar-label">TOTAL DEL MES</th>
-                <td id="totalHorasTrab" class="totales-bar-val">—</td>
-                <td id="totalHorasExtra25" class="totales-bar-val totales-bar-extra">—</td>
-                <td id="totalHorasExtra35" class="totales-bar-val totales-bar-extra">—</td>
-              </tr>
-            </tfoot>
-          </table>
-        </div>
-
-        <!-- EXPORTAR / IMPORTAR AVANCE -->
-        <div class="save-toolbar">
-          <div class="save-toolbar-left">
-            <button type="button" class="btn btn-save" data-action="exportar">
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-              Exportar Avance
-            </button>
-            <label class="btn btn-load" style="cursor:pointer;">
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
-              Importar Avance
-              <input type="file" id="inputImportar" accept=".json" style="display:none;" data-action="importar" />
-            </label>
-          </div>
-          <span class="save-status" id="saveStatus"></span>
-        </div>
-
-      </div>
-    </section>
-
-    <!-- STEP 3: DESCUENTOS ADICIONALES -->
-    <section class="step-section" id="stepDescuentos" style="display:none;">
-      <div class="step-header">
-        <span class="step-number">03</span>
-        <div>
-          <h2 class="step-title">Descuentos Adicionales</h2>
-          <p class="step-desc">Adelantos de sueldo, consumo de productos u otros descuentos</p>
-        </div>
-      </div>
-
-      <div class="card">
-        <div id="listaDescuentos" class="descuentos-lista"></div>
-
-        <button class="btn btn-ghost btn-add" data-action="agregar-descuento">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
-          Agregar Descuento
-        </button>
-
-        <div class="descuento-total-row" id="descuentoTotalRow" style="display:none;">
-          <span>Total Descuentos Adicionales:</span>
-          <span class="descuento-total-val" id="descuentoTotalVal">S/ 0.00</span>
-        </div>
-      </div>
-    </section>
-
-    <!-- STEP 4: RESUMEN + BOLETA -->
-    <section class="step-section" id="stepResumen" style="display:none;">
-      <div class="step-header">
-        <span class="step-number">04</span>
-        <div>
-          <h2 class="step-title">Resumen & Boleta de Pago</h2>
-          <p class="step-desc">Cálculo automático del período registrado</p>
-        </div>
-      </div>
-
-      <!-- Stats -->
-      <div class="stats-grid" id="statsGrid"></div>
-
-      <!-- Banner de campos pendientes (se muestra si hay días "Trabajado" sin horario) -->
-      <div id="bannerCamposPendientes" style="display:none;"></div>
-
-      <!-- CTA Calcular -->
-      <div style="margin-bottom:24px;">
-        <button class="btn btn-orange btn-lg" data-action="calcular">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="4" y="2" width="16" height="20" rx="2"/><line x1="8" y1="6" x2="16" y2="6"/><line x1="8" y1="10" x2="16" y2="10"/><line x1="8" y1="14" x2="12" y2="14"/></svg>
-          Generar Boleta de Pago
-        </button>
-      </div>
-
-      <!-- Boleta -->
-      <div id="boletaContainer"></div>
-    </section>
-
-  </main>
-
-  <footer class="site-footer">
-    <span>Arq-Copy &copy; 2026 — Sistema de Planilla | Ley Peruana Vigente</span>
-  </footer>
-
-  <!-- Carga en orden (scripts clásicos, sin módulos ES):
-       constants -> lib -> core -> ui -> store -> main -->
-  <script src="js/constants.js?v=20261229-totales-2"></script>
-  <script src="js/lib/fechas.js?v=20261229-totales-2"></script>
-  <script src="js/lib/formato.js?v=20261229-totales-2"></script>
-  <script src="js/core/asistencia.js?v=20261229-totales-2"></script>
-  <script src="js/core/sueldo.js?v=20261229-totales-2"></script>
-  <script src="js/ui/form.js?v=20261229-totales-2"></script>
-  <script src="js/ui/tabla.js?v=20261229-totales-2"></script>
-  <script src="js/ui/descuentos.js?v=20261229-totales-2"></script>
-  <script src="js/ui/ejemplos.js?v=20261229-totales-2"></script>
-  <script src="js/ui/boleta.js?v=20261229-totales-2"></script>
-  <script src="js/store/avances.js?v=20261229-totales-2"></script>
-  <script src="js/main.js?v=20261229-totales-2"></script>
+      <section class="step-section" id="stepResumen" style="display:none;" aria-labelledby="tituloResumen" tabindex="-1">
+        <div class="step-header"><div class="section-heading"><span class="step-number">04</span><div><h2 class="step-title" id="tituloResumen">Resumen y boleta de pago</h2><p class="step-desc">Revisa los resultados antes de generar el documento.</p></div></div><span class="section-tag"><span data-icon="calculadora"></span> Valores calculados</span></div>
+        <div class="stats-grid" id="statsGrid" aria-label="Detalle del cálculo"></div>
+        <div id="bannerCamposPendientes" class="validation-banner" role="alert" style="display:none;"></div>
+        <div class="calculation-actions"><div><strong>¿Todo listo?</strong><p>Genera la boleta para revisarla, imprimirla o guardarla como PDF.</p></div><button type="button" class="btn btn-primary btn-lg" data-action="calcular"><span data-icon="documento"></span>Generar Boleta de Pago<span data-icon="flecha"></span></button></div>
+        <div id="boletaContainer" aria-label="Boleta de pago generada"></div><div class="empty-state boleta-empty" id="boletaVacia"><span class="empty-icon" data-icon="documento"></span><h3>Tu boleta aparecerá aquí</h3><p>El documento incluirá el detalle de ingresos, descuentos y sueldo neto.</p></div>
+      </section>
+      <footer class="site-footer"><span>Arq-Copy <span aria-hidden="true">·</span> Gestión de planillas</span><span>Perú <span aria-hidden="true">·</span> Moneda: soles (PEN)</span></footer>
+    </main>
+  </div>
+  <!-- Scripts clásicos: compatibles con file://. Cambiar la versión conjunta al publicar recursos. -->
+  <script src="js/constants.js?v=20261229-diseno-2"></script>
+  <script src="js/lib/fechas.js?v=20261229-diseno-2"></script>
+  <script src="js/lib/formato.js?v=20261229-diseno-2"></script>
+  <script src="js/ui/componentes.js?v=20261229-diseno-2"></script>
+  <script src="js/core/asistencia.js?v=20261229-diseno-2"></script>
+  <script src="js/core/sueldo.js?v=20261229-diseno-2"></script>
+  <script src="js/ui/form.js?v=20261229-diseno-2"></script>
+  <script src="js/ui/tabla.js?v=20261229-diseno-2"></script>
+  <script src="js/ui/descuentos.js?v=20261229-diseno-2"></script>
+  <script src="js/ui/ejemplos.js?v=20261229-diseno-2"></script>
+  <script src="js/ui/boleta.js?v=20261229-diseno-2"></script>
+  <script src="js/store/avances.js?v=20261229-diseno-2"></script>
+  <script src="js/main.js?v=20261229-diseno-2"></script>
+  <script src="js/ui/interfaz.js?v=20261229-diseno-2"></script>
 </body>
 </html>

@@ -13,17 +13,15 @@ function agregarDescuento() {
   div.className  = 'descuento-item';
   div.id         = `descItem_${id}`;
   div.innerHTML  = `
-    <input type="text" placeholder="Concepto (ej: Adelanto de sueldo, Consumo productos)" id="descConcepto_${id}" />
-    <div class="amount-wrap">
+    <div class="descuento-field"><label for="descConcepto_${id}">Concepto del descuento</label>
+    <input type="text" placeholder="Ej. Adelanto de sueldo" id="descConcepto_${id}" /></div>
+    <div class="descuento-field"><label for="descMonto_${id}">Importe (S/)</label><div class="amount-wrap">
       <input type="number" placeholder="0.00" min="0" step="0.01"
              id="descMonto_${id}" data-action="desc-input" data-id="${id}" />
     </div>
-    <button class="btn-remove" data-action="del-descuento" data-id="${id}" title="Eliminar">
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-        <polyline points="3 6 5 6 21 6"/>
-        <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>
-        <path d="M10 11v6"/><path d="M14 11v6"/>
-      </svg>
+    </div>
+    <button type="button" class="btn-remove" data-action="del-descuento" data-id="${id}" title="Eliminar descuento" aria-label="Eliminar descuento ${id}">
+      ${iconoUI('papelera')}
     </button>
   `;
   lista.appendChild(div);

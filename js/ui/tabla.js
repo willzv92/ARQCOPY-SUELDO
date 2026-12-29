@@ -78,7 +78,7 @@ function generarDias() {
           </div>
         </td>
         <td>
-          <select id="estado_${d}" class="table-select" data-action="estado-change" data-dia="${d}">
+          <select id="estado_${d}" class="table-select" aria-label="Estado del día ${d}" data-action="estado-change" data-dia="${d}">
             <option value="trabajado" selected>Trabajado</option>
             <option value="falta">Falta</option>
             <option value="libre">Libre</option>
@@ -86,17 +86,17 @@ function generarDias() {
           </select>
         </td>
         <td>
-          <input type="time" id="entrada_${d}"
+          <input type="time" id="entrada_${d}" aria-label="Hora de entrada del día ${d}"
                  value="${entradaDefecto}"
                  data-action="campo-dia" data-dia="${d}" />
         </td>
         <td>
-          <input type="time" id="salida_${d}"
+          <input type="time" id="salida_${d}" aria-label="Hora de salida del día ${d}"
                  value="${salidaDefecto}"
                  data-action="campo-dia" data-dia="${d}" />
         </td>
         <td>
-          <input type="number" class="table-number" id="almuerzo_${d}"
+          <input type="number" class="table-number" id="almuerzo_${d}" aria-label="Almuerzo en minutos del día ${d}"
                  value="${almuerzoDefecto}" min="0" max="240"
                  data-action="campo-dia" data-dia="${d}" />
         </td>
@@ -284,57 +284,23 @@ function actualizarStats(acum) {
   // Construir mensaje de días sin horario
   let msgSinHorario = '';
   if (diasSinHorario && diasSinHorario.length > 0) {
-    msgSinHorario = `<span class="stat-value c-danger" style="font-size:0.75rem;">⚠ ${diasSinHorario.length} día(s) sin horario: ${diasSinHorario.join(', ')}</span>`;
+    msgSinHorario = `${diasSinHorario.length} día(s) sin horario: ${diasSinHorario.join(', ')}`;
   }
 
-  statsGrid.innerHTML = `
-    <div class="stat-card">
-      <span class="stat-label">Días del Mes</span>
-      <span class="stat-value c-blue">${diasRealesMes}</span>
-    </div>
-    <div class="stat-card">
-      <span class="stat-label">Días de Contrato</span>
-      <span class="stat-value c-blue">${diasEnContrato}</span>
-    </div>
-    <div class="stat-card">
-      <span class="stat-label">Días Libres / Feriados</span>
-      <span class="stat-value c-blue">${diasLibres}</span>
-    </div>
-    ${msgSinHorario ? `
-    <div class="stat-card">
-      <span class="stat-label">Sin Horario</span>
-      ${msgSinHorario}
-    </div>` : ''}
-    <div class="stat-card">
-      <span class="stat-label">Valor Hora</span>
-      <span class="stat-value c-blue">${fmtSol(valorHoraPara(readState().sueldoBase))}</span>
-    </div>
-    <div class="stat-card">
-      <span class="stat-label">H. Extras 25 %</span>
-      <span class="stat-value c-orange">${totalExtras_25.toFixed(2)}h</span>
-    </div>
-    <div class="stat-card">
-      <span class="stat-label">H. Extras 35 %</span>
-      <span class="stat-value c-orange">${totalExtras_35.toFixed(2)}h</span>
-    </div>
-    <div class="stat-card">
-      <span class="stat-label">Pago H. Extras</span>
-      <span class="stat-value c-orange">${fmtSol(s.pagoExtras)}</span>
-    </div>
-    ${horasNoCubiertas > 0 ? `
-    <div class="stat-card">
-      <span class="stat-label">Horas sin cubrir</span>
-      <span class="stat-value c-danger">${horasNoCubiertas.toFixed(2)}h</span>
-    </div>` : ''}
-    <div class="stat-card">
-      <span class="stat-label">Sueldo Bruto</span>
-      <span class="stat-value">${fmtSol(s.bruto)}</span>
-    </div>
-    <div class="stat-card">
-      <span class="stat-label">Sueldo Neto</span>
-      <span class="stat-value c-green">${fmtSol(s.neto)}</span>
-    </div>
-  `;
+  statsGrid.innerHTML = [
+    tarjetaEstadistica('Días del Mes', diasRealesMes),
+    tarjetaEstadistica('Días de Contrato', diasEnContrato),
+    tarjetaEstadistica('Días Libres / Feriados', diasLibres),
+    tarjetaEstadistica('Valor Hora', fmtSol(valorHoraPara(readState().sueldoBase))),
+    tarjetaEstadistica('H. Extras 25 %', `${totalExtras_25.toFixed(2)}h`, 'stat-card--extra'),
+    tarjetaEstadistica('H. Extras 35 %', `${totalExtras_35.toFixed(2)}h`, 'stat-card--extra'),
+    tarjetaEstadistica('Pago H. Extras', fmtSol(s.pagoExtras), 'stat-card--extra'),
+    horasNoCubiertas > 0 ? tarjetaEstadistica('Horas sin cubrir', `${horasNoCubiertas.toFixed(2)}h`, 'stat-card--warning') : '',
+    tarjetaEstadistica('Sueldo Bruto', fmtSol(s.bruto)),
+    tarjetaEstadistica('Sueldo Neto', fmtSol(s.neto), 'stat-card--neto'),
+    msgSinHorario ? tarjetaEstadistica('Sin Horario', msgSinHorario, 'stat-card--warning stat-card--pending') : '',
+  ].join('');
+  actualizarResumenFinanciero(document.querySelectorAll('#tbodyDias tr[data-dia]').length ? s : null);
 }
 
 /* Se llama desde oninput de cualquier campo de la tabla o cambio de estado */

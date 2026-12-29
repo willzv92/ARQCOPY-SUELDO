@@ -171,7 +171,8 @@ const recursos = [...htmlFuente.matchAll(/(?:href|src)="((?:style\.css|js\/[^"?]
   .map(([, url]) => new URL(url, 'http://localhost/'));
 const versiones = recursos.map(url => url.searchParams.get('v'));
 ok('CSS y scripts usan una versión de recursos coherente',
-   recursos.length === 13 && versiones.every(v => v && v === versiones[0]));
+   recursos.length === 1 + [...htmlFuente.matchAll(/<script src="js\//g)].length
+   && versiones.every(v => v && v === versiones[0]));
 ok('la tabla nueva no reutiliza la versión en caché de la barra flex anterior',
    versiones.every(v => v !== '1791181863'));
 const jsFuente = fs.readdirSync(path.join(ROOT, 'js'), { recursive: true })

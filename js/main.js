@@ -85,7 +85,7 @@ function actualizarBannerCamposPendientes() {
       btnCalcular?.parentNode?.insertBefore(banner, btnCalcular.parentNode.firstChild);
     }
     banner.innerHTML = `
-      <span class="seguro-icon">⚠</span>
+      ${iconoUI('alerta')}
       <span>Faltan campos por completar — días: ${faltantes.join(', ')}</span>
     `;
     banner.style.display = 'flex';

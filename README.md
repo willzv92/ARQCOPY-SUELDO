@@ -41,6 +41,8 @@ js/
   core/asistencia.js     barrido único de la tabla, totales y resumen
   core/sueldo.js         cálculo de sueldo (Reglas 1-3)
   ui/form.js             cabecera del formulario (Paso 1)
+  ui/componentes.js      iconos y componentes de presentación reutilizables
+  ui/interfaz.js         navegación, accesibilidad y estados visuales
   ui/tabla.js            tabla de asistencia (Paso 2)
   ui/descuentos.js       descuentos adicionales (Paso 3)
   ui/ejemplos.js         ejemplo y limpiar
@@ -49,8 +51,9 @@ js/
   main.js                arranque y delegación de eventos
 tests/
   unit/*.test.js         pruebas unitarias (node --test, sin dependencias)
-  harness/golden.js      golden master de 14 escenarios
+  harness/golden.js      golden master de 16 escenarios
   harness/delegacion.js  pruebas de los data-action (jsdom)
+  ui/interfaz.test.js    navegación, vista previa y accesibilidad (jsdom)
   fixtures/golden.json   salidas esperadas
 ```
 
@@ -89,14 +92,26 @@ npm test           # unit + golden + delegación
 
 | Script | Qué hace | Dependencias |
 |---|---|---|
-| `npm run test:unit` | 35 pruebas con `node --test` | ninguna |
-| `npm run test:golden` | 14 escenarios contra `tests/fixtures/golden.json` | jsdom |
-| `npm run test:ui` | 19 comprobaciones de `data-action` | jsdom |
+| `npm run test:unit` | 50 pruebas con `node --test` | ninguna |
+| `npm run test:golden` | 16 escenarios contra `tests/fixtures/golden.json` | jsdom |
+| `npm run test:ui` | 35 comprobaciones de `data-action` y persistencia | jsdom |
+| `npm run test:design` | 18 pruebas de interfaz y accesibilidad | jsdom |
 | `npm run golden:capture` | regenera los fixtures (revisar el diff) | jsdom |
+| `npm run golden:capture:ui` | regenera presentación, bloqueando cambios en los cálculos | jsdom |
 
 Los tests unitarios cargan el bundle real `js/*.js` en un contexto `vm` de
 Node con un DOM falso, así que siempre ejercitan el mismo código que corre en
 el navegador.
+
+## Interfaz y sistema de diseño
+
+El diseño utiliza azul marino, verde petróleo y neutros, con navegación lateral
+responsive, formularios agrupados y tarjetas de bruto, aporte, descuentos y neto.
+La tabla conserva sus ocho columnas y sus totales alineados al desplazarse.
+La boleta tiene estilos separados para pantalla y PDF, sin modificar sus importes.
+
+Los tokens visuales, componentes y pautas de accesibilidad se documentan en
+[`docs/DISENO.md`](docs/DISENO.md). No se añadieron dependencias de producción.
 
 ## Limitaciones conocidas
 
@@ -106,7 +121,7 @@ el navegador.
   programación, no por la UI. Solo `mostrarStatus` está en uso (lo llaman
   exportar/importar). Cada avance ahora guarda `sueldoBase`; los avances
   antiguos que no lo traigan usan el default S/ 1,230 sin romper.
-- `style.css` sigue siendo un archivo único de ~1 250 líneas.
+- La navegación de secciones se habilita al generar los días del mes.
 
 ## Restaurar
 

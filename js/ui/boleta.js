@@ -81,11 +81,11 @@ function renderBoleta({ mes, anio, nombre, hoy, s, resumen, sueldoBase,
   // ── Extras usadas para compensar déficit (informativa, no se pagan)
   const horasCompensadas = (s.extrasUsadas_25 || 0) + (s.extrasUsadas_35 || 0);
   const rowCompensacion = horasCompensadas > 0 ? `
-      <div class="boleta-row">
-        <span class="label" style="color:var(--muted);font-style:italic;">
+      <div class="boleta-row boleta-row--informativa">
+        <span class="label">
           H. Extras usadas para cubrir faltas (${fmtHrs(horasCompensadas)}) — no se pagan
         </span>
-        <span class="value" style="color:var(--muted);">—</span>
+        <span class="value">—</span>
       </div>` : '';
 
   // ── Seguro (mismo período de trabajo, excluyendo faltas)
@@ -123,58 +123,31 @@ function renderBoleta({ mes, anio, nombre, hoy, s, resumen, sueldoBase,
 
   const diasDebeHorasTotal = resumen.diasDebeList.reduce((s, d) => s + d.horas, 0);
 
-  // Helper para generar una tarjeta del resumen (funciona en pantalla Y en PDF con tabla)
-  function tarjetaResumen(clases, labelColor, label, valueColor, value, note, noteFinal) {
-    return `<div class="resumen-item ${clases}" style="border-radius:6px;padding:9px 11px;display:flex;flex-direction:column;gap:3px;border:1.5px solid ${labelColor};background:#fff0f0;">
-      <span class="resumen-label" style="font-size:6pt;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:${labelColor};display:block;">${label}</span>
-      <span class="resumen-value" style="font-family:'Space Mono',monospace;font-size:8.5pt;font-weight:700;color:${valueColor};line-height:1.5;display:block;">${value}</span>
-      <span class="resumen-note" style="font-size:5.5pt;color:#6b82a0;font-style:italic;display:block;">${note}</span>
-      ${noteFinal ? `<span style="font-family:'Space Mono',monospace;font-size:6pt;font-weight:700;color:#e74c3c;margin-top:3px;padding-top:3px;border-top:1px dashed #e74c3c;display:block;">${noteFinal}</span>` : ''}
+  // Las mismas tarjetas semánticas se estilizan por separado en pantalla y PDF.
+  function tarjetaResumen(clases, label, value, note, noteFinal = '') {
+    return `<div class="resumen-item ${clases}">
+      <span class="resumen-label">${label}</span>
+      <span class="resumen-value">${value}</span>
+      <span class="resumen-note">${note}</span>
+      ${noteFinal ? `<span class="resumen-note--total">${noteFinal}</span>` : ''}
     </div>`;
   }
 
-  // Construir HTML de resumen — usa tabla para máxima compatibilidad en PDF
   const resumenHTML = `
-    <!-- RESUMEN DEL EMPLEADO -->
-    <div class="boleta-resumen" style="margin-top:16px;padding-top:14px;border-top:1.5px solid #d0dce8;">
-      <div class="boleta-section-title" style="font-size:6.5pt;font-weight:700;text-transform:uppercase;letter-spacing:.12em;color:#1e2d4a;border-bottom:1px solid #d0dce8;padding-bottom:4px;margin-bottom:10px;">📊 Resumen</div>
-
-      <table width="100%" cellspacing="0" cellpadding="0" style="border-collapse:separate;border-spacing:6px 6px;">
-        <tr>
-          <td width="50%" style="vertical-align:top;padding:0;">
-            ${tarjetaResumen('resumen-item--extra25','#e74c3c','Horas Extras 25%','#e74c3c',
-              resumen.extrasPool_25 > 0 ? fmtResumenHoras(resumen.extrasPool_25) : '00:00 = 0.00h',
-              'Brutas, sin descontar déficit', '')}
-          </td>
-          <td width="50%" style="vertical-align:top;padding:0;">
-            ${tarjetaResumen('resumen-item--extra35','#e74c3c','Horas Extras 35%','#e74c3c',
-              resumen.extrasPool_35 > 0 ? fmtResumenHoras(resumen.extrasPool_35) : '00:00 = 0.00h',
-              'Brutas, sin descontar déficit', '')}
-          </td>
-        </tr>
-        <tr>
-          <td width="50%" style="vertical-align:top;padding:0;">
-            ${tarjetaResumen('resumen-item--debe','#e74c3c','Horas Debe','#e74c3c',
-              resumen.horasDebe > 0 ? fmtResumenHoras(resumen.horasDebe) : '00:00 = 0.00h',
-              'Días con jornada incompleta', '')}
-          </td>
-          <td width="50%" style="vertical-align:top;padding:0;">
-            ${tarjetaResumen('resumen-item--diasdebe','#e74c3c','Días Debe','#e74c3c',
-              diasDebeDetalle,
-              '',
-              diasDebeHorasTotal > 0 ? 'Total: ' + fmtResumenHoras(diasDebeHorasTotal) : '')}
-          </td>
-        </tr>
-        <tr>
-          <td colspan="2" style="vertical-align:top;padding:0;">
-            <div class="resumen-item resumen-item--adescontar" style="border-radius:6px;padding:9px 11px;display:flex;flex-direction:column;gap:3px;border:1.5px solid #27ae60;background:#eafaf1;">
-              <span class="resumen-label" style="font-size:6pt;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:#27ae60;display:block;">Horas a Descontar</span>
-              <span class="resumen-value" style="font-family:'Space Mono',monospace;font-size:8.5pt;font-weight:700;color:#27ae60;line-height:1.5;display:block;">${fmtResumenHoras(resumen.horasADescontar)}</span>
-              <span class="resumen-note" style="font-size:5.5pt;color:#6b82a0;font-style:italic;display:block;">Horas Debe + Días Debe</span>
-            </div>
-          </td>
-        </tr>
-      </table>
+    <div class="boleta-resumen">
+      <div class="boleta-section-title">Resumen de asistencia</div>
+      <div class="resumen-grid">
+        ${tarjetaResumen('resumen-item--extra25', 'Horas Extras 25%',
+          resumen.extrasPool_25 > 0 ? fmtResumenHoras(resumen.extrasPool_25) : '00:00 = 0.00h', 'Brutas, sin descontar déficit')}
+        ${tarjetaResumen('resumen-item--extra35', 'Horas Extras 35%',
+          resumen.extrasPool_35 > 0 ? fmtResumenHoras(resumen.extrasPool_35) : '00:00 = 0.00h', 'Brutas, sin descontar déficit')}
+        ${tarjetaResumen('resumen-item--debe', 'Horas Debe',
+          resumen.horasDebe > 0 ? fmtResumenHoras(resumen.horasDebe) : '00:00 = 0.00h', 'Días con jornada incompleta')}
+        ${tarjetaResumen('resumen-item--diasdebe', 'Días Debe', diasDebeDetalle, '',
+          diasDebeHorasTotal > 0 ? 'Total: ' + fmtResumenHoras(diasDebeHorasTotal) : '')}
+        ${tarjetaResumen('resumen-item--adescontar', 'Horas a Descontar',
+          fmtResumenHoras(resumen.horasADescontar), 'Horas Debe + Días Debe')}
+      </div>
     </div>
   `;
 
@@ -194,19 +167,19 @@ function renderBoleta({ mes, anio, nombre, hoy, s, resumen, sueldoBase,
       </div>
 
       <div class="boleta-empleado">
-        <h3>👤 ${nombre}</h3>
+        <h3>${nombre}</h3>
         <p>
           Seguro: ${s.labelSeguro}
           &nbsp;|&nbsp;
-          Días laborados: ${diasRealesMes - (diaInicioV - 1)} de ${diasRealesMes}${diaInicioV > 1 ? ` (inicio día ${diaInicioV})` : ''} &nbsp;|&nbsp; Horas regl.: ${horasRegla}h
+          Días de contrato: ${diasEnContrato} de ${diasRealesMes}${diaInicioV > 1 ? ` (inicio día ${diaInicioV})` : ''} &nbsp;|&nbsp; Horas regl.: ${horasRegla}h
           &nbsp;|&nbsp;
           Valor hora: ${fmtSol(s.valorHora)}
         </p>
       </div>
 
       <!-- INGRESOS -->
-      <div style="margin-bottom:20px;">
-        <div class="boleta-section-title ingreso">📥 Ingresos</div>
+      <div class="boleta-section">
+        <div class="boleta-section-title ingreso">Ingresos</div>
         ${rowSueldoBase}
         ${rowDescuentoFaltas}
         ${rowCompensacion}
@@ -219,20 +192,20 @@ function renderBoleta({ mes, anio, nombre, hoy, s, resumen, sueldoBase,
 
       <!-- DESCUENTOS -->
       ${hayDescuentos ? `
-      <div style="margin-bottom:20px;">
-        <div class="boleta-section-title descuento">📤 Descuentos</div>
+      <div class="boleta-section">
+        <div class="boleta-section-title descuento">Descuentos</div>
         ${seccionSeguro}
         ${rowsDescAdicional}
-        <div class="boleta-subtotal">
+        <div class="boleta-subtotal boleta-subtotal--descuento">
           <span>Total Descuentos</span>
-          <span class="value" style="color:var(--danger);">- ${fmtSol(s.descuentoSeguro + s.totalDescAdicional)}</span>
+          <span class="value">- ${fmtSol(s.descuentoSeguro + s.totalDescAdicional)}</span>
         </div>
       </div>` : ''}
 
       <hr class="boleta-divider" />
 
       <div class="boleta-total">
-        <span class="label">💰 Sueldo Neto a Pagar</span>
+        <span class="label">Sueldo Neto a Pagar</span>
         <span class="value">${fmtSol(s.neto)}</span>
       </div>
 
@@ -241,12 +214,8 @@ function renderBoleta({ mes, anio, nombre, hoy, s, resumen, sueldoBase,
       ${resumenHTML}
 
       <div class="boleta-actions">
-        <button class="btn btn-ghost btn-sm" data-action="imprimir">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-            <polyline points="6 9 6 2 18 2 18 9"/>
-            <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/>
-            <rect x="6" y="14" width="12" height="8"/>
-          </svg>
+        <button type="button" class="btn btn-ghost btn-sm" data-action="imprimir">
+          ${iconoUI('imprimir')}
           Imprimir / Guardar PDF
         </button>
       </div>
@@ -287,7 +256,7 @@ function imprimirBoleta() {
   <meta charset="UTF-8"/>
   <title>Boleta Arq-Copy</title>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet"/>
-  <link rel="stylesheet" href="css/print.css"/>
+  <link rel="stylesheet" href="css/print.css?v=20261229-diseno-2"/>
 </head>
 <body>${boletaHTML}</body>
 </html>`);
