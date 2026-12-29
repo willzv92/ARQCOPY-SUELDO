@@ -33,6 +33,7 @@ Las reglas de cálculo (Reglas 1-3, extras al 25 % / 35 %, AFP 11.37 % / ONP 13 
 ```
 index.html               UI de los 4 pasos
 style.css                estilos de la app
+favicon.svg / favicon.ico icono de marca, vectorial y multirresolución
 css/print.css            estilos solo para imprimir (van dentro del iframe)
 js/
   constants.js           constantes legales y tablas
@@ -92,7 +93,7 @@ npm test           # unit + golden + delegación
 
 | Script | Qué hace | Dependencias |
 |---|---|---|
-| `npm run test:unit` | 50 pruebas con `node --test` | ninguna |
+| `npm run test:unit` | 52 pruebas con `node --test` | ninguna |
 | `npm run test:golden` | 16 escenarios contra `tests/fixtures/golden.json` | jsdom |
 | `npm run test:ui` | 35 comprobaciones de `data-action` y persistencia | jsdom |
 | `npm run test:design` | 25 pruebas de interfaz, impresión, consultas y accesibilidad | jsdom |

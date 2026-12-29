@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <title>Arq-Copy</title>
+  <rect width="64" height="64" rx="12" fill="#fbfdfb"/>
+  <!-- Lápiz: goma azul, cuerpo naranja y punta azul marino. -->
+  <path d="M15 11h-4a6 6 0 0 0 0 12h4Z" fill="#409bca"/>
+  <path d="M17 11h31v12H17Z" fill="#ef7d52"/>
+  <path d="m49 11 12 6-12 6Z" fill="#24475f"/>
+  <path d="M20 14h25" stroke="#fff4dc" stroke-width="1.8" stroke-linecap="round"/>
+  <!-- Escuadra calada: silueta legible incluso a 16 px. -->
+  <path d="M5 29h54L32 59Zm17 9 10 11 10-11Z" fill="#409bca" fill-rule="evenodd"/>
+  <path d="m45 36 3 3m-7 2 3 3m-7 2 3 3" fill="none" stroke="#24475f" stroke-width="1.2" stroke-linecap="round" opacity=".55"/>
+</svg>
