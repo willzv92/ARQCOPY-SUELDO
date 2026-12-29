@@ -22,7 +22,7 @@ function guardarAvancesEnStorage(lista) {
 
 /* Guarda el estado actual */
 function guardarAvance() {
-  const { nombre, mes, anio, seguro, sueldoBase, diaActivacion } = readState();
+  const { nombre, mes, anio, seguro, sueldoBase, diaActivacion, diaInicio, diaFin, diaLibre, almuerzoDefecto, entradaDefecto, salidaDefecto } = readState();
   const filas   = document.querySelectorAll('#tbodyDias tr[data-dia]');
 
   if (!filas.length) {
@@ -30,12 +30,13 @@ function guardarAvance() {
     return;
   }
 
-  // Capturar valores de cada fila
+  // Capturar valores de cada fila (incluye estado)
   const dias = [];
   filas.forEach(fila => {
     const d = parseInt(fila.dataset.dia);
     dias.push({
       dia:      d,
+      estado:   document.getElementById(`estado_${d}`)?.value || 'trabajado',
       entrada:  document.getElementById(`entrada_${d}`)?.value  || '',
       salida:   document.getElementById(`salida_${d}`)?.value   || '',
       almuerzo: document.getElementById(`almuerzo_${d}`)?.value || '0',
@@ -53,12 +54,18 @@ function guardarAvance() {
   });
 
   const avance = {
-    id:        Date.now(),
-    nombre:    nombre || '(Sin nombre)',
+    id:             Date.now(),
+    nombre:         nombre || '(Sin nombre)',
     mes,
     anio,
     seguro,
     sueldoBase,
+    diaInicio,
+    diaFin,
+    diaLibre,
+    almuerzoDefecto,
+    entradaDefecto,
+    salidaDefecto,
     diaActivacion,
     dias,
     descuentos,
@@ -146,9 +153,20 @@ function cargarAvance(id) {
   if (diaActEl) diaActEl.value = avance.diaActivacion ?? 1;
   const diaIniEl2 = document.getElementById('diaInicio');
   if (diaIniEl2) diaIniEl2.value = avance.diaInicio ?? 1;
+  const diaFinEl = document.getElementById('diaFin');
+  if (diaFinEl) diaFinEl.value = avance.diaFin != null ? avance.diaFin : '';
+  const diaLibreEl = document.getElementById('diaLibre');
+  if (diaLibreEl) diaLibreEl.value = avance.diaLibre != null ? avance.diaLibre : DIA_LIBRE_DEFECTO;
   const sbEl = document.getElementById('sueldoBase');
   if (sbEl) sbEl.value = avance.sueldoBase != null ? avance.sueldoBase : SUELDO_BASE;
+  const almDefEl = document.getElementById('almuerzoDefecto');
+  if (almDefEl) almDefEl.value = avance.almuerzoDefecto != null ? avance.almuerzoDefecto : ALMUERZO_DEFECTO;
+  const entDefEl = document.getElementById('entradaDefecto');
+  if (entDefEl) entDefEl.value = avance.entradaDefecto != null ? avance.entradaDefecto : HORARIO_DEFECTO.entrada;
+  const salDefEl = document.getElementById('salidaDefecto');
+  if (salDefEl) salDefEl.value = avance.salidaDefecto != null ? avance.salidaDefecto : HORARIO_DEFECTO.salida;
   actualizarInfoSeguro();
+  actualizarInfoDiaInicio();
   actualizarInfoSueldoBase();
 
   // Regenerar la tabla de días (crea los inputs)
@@ -156,15 +174,23 @@ function cargarAvance(id) {
 
   // Restaurar valores fila a fila después de que el DOM esté listo
   requestAnimationFrame(() => {
-    avance.dias.forEach(({ dia, entrada, salida, almuerzo }) => {
+    avance.dias.forEach(({ dia, estado, entrada, salida, almuerzo }) => {
+      const estEl = document.getElementById(`estado_${dia}`);
       const entEl = document.getElementById(`entrada_${dia}`);
       const salEl = document.getElementById(`salida_${dia}`);
       const almEl = document.getElementById(`almuerzo_${dia}`);
       if (!entEl) return;
+      if (estEl) estEl.value = estado || ESTADO_TRABAJADO;
       entEl.value = entrada;
       salEl.value = salida;
       almEl.value = almuerzo;
+      // Aplicar disabled según estado
+      const estaBloqueado = estado === ESTADO_LIBRE || estado === ESTADO_FERIADO || estado === ESTADO_FALTA;
+      if (entEl) entEl.disabled = estaBloqueado;
+      if (salEl) salEl.disabled = estaBloqueado;
+      if (almEl) almEl.disabled = estaBloqueado;
       calcularFila(dia);
+      onEstadoChange(dia);
     });
 
     // Restaurar descuentos adicionales
@@ -197,7 +223,7 @@ function borrarAvance(id) {
    EXPORTAR / IMPORTAR AVANCE (JSON)
    ============================================================ */
 function exportarAvance() {
-  const { nombre, mes, anio, seguro, sueldoBase, diaActivacion, diaInicio } = readState();
+  const { nombre, mes, anio, seguro, sueldoBase, diaActivacion, diaInicio, diaFin, diaLibre, almuerzoDefecto, entradaDefecto, salidaDefecto } = readState();
   const filas         = document.querySelectorAll('#tbodyDias tr[data-dia]');
 
   if (!filas.length) {
@@ -206,22 +232,24 @@ function exportarAvance() {
   }
 
   const total = getDiasEnMes(mes, anio);
+  const diasFin = diaFin || total;
 
   // ── 1. Recalcular todas las filas antes de exportar
   //    Así se asegura que todos los cambios realizados en la app (edición de
   //    entradas/salidas/almuerzo, toggle "Replicar horario", etc.) queden
   //    reflejados en el DOM antes de capturar el estado.
-  for (let d = diaInicio; d <= total; d++) {
+  for (let d = diaInicio; d <= diasFin; d++) {
     calcularFila(d);
   }
 
-  // ── 2. Capturar asistencia día a día
+  // ── 2. Capturar asistencia día a día (incluye estado)
   const dias = [];
   filas.forEach(fila => {
     const d = parseInt(fila.dataset.dia);
-    if (d < diaInicio) return; // skip días no laborados
+    if (d < diaInicio || d > diasFin) return; // skip días fuera de contrato
     dias.push({
       dia:      d,
+      estado:   document.getElementById(`estado_${d}`)?.value || 'trabajado',
       entrada:  document.getElementById('entrada_' + d)?.value  || '',
       salida:   document.getElementById('salida_'  + d)?.value   || '',
       almuerzo: document.getElementById('almuerzo_' + d)?.value || '0',
@@ -250,8 +278,11 @@ function exportarAvance() {
   );
 
   const avance = {
-    nombre: nombre || '(Sin nombre)',
-    mes, anio, seguro, sueldoBase, diaActivacion, diaInicio,
+    nombre:         nombre || '(Sin nombre)',
+    mes, anio, seguro, sueldoBase,
+    diaInicio, diaFin, diaLibre,
+    almuerzoDefecto, entradaDefecto, salidaDefecto,
+    diaActivacion,
     dias, descuentos,
     // Snapshot del cálculo al momento de exportar (resumen y boleta de pago)
     calculo: {
@@ -320,10 +351,24 @@ function importarAvance(event) {
       const diaIniEl = document.getElementById('diaInicio');
       if (diaIniEl) diaIniEl.value = avance.diaInicio != null ? avance.diaInicio : 1;
 
+      const diaFinEl = document.getElementById('diaFin');
+      if (diaFinEl) diaFinEl.value = avance.diaFin != null ? avance.diaFin : '';
+
+      const diaLibreEl = document.getElementById('diaLibre');
+      if (diaLibreEl) diaLibreEl.value = avance.diaLibre != null ? avance.diaLibre : DIA_LIBRE_DEFECTO;
+
       const sbEl = document.getElementById('sueldoBase');
       if (sbEl) sbEl.value = avance.sueldoBase != null ? avance.sueldoBase : SUELDO_BASE;
 
+      const almDefEl = document.getElementById('almuerzoDefecto');
+      if (almDefEl) almDefEl.value = avance.almuerzoDefecto != null ? avance.almuerzoDefecto : ALMUERZO_DEFECTO;
+      const entDefEl = document.getElementById('entradaDefecto');
+      if (entDefEl) entDefEl.value = avance.entradaDefecto != null ? avance.entradaDefecto : HORARIO_DEFECTO.entrada;
+      const salDefEl = document.getElementById('salidaDefecto');
+      if (salDefEl) salDefEl.value = avance.salidaDefecto != null ? avance.salidaDefecto : HORARIO_DEFECTO.salida;
+
       actualizarInfoSeguro();
+      actualizarInfoDiaInicio();
       actualizarInfoSueldoBase();
 
       // ── 2. Regenerar tabla de días con los valores del periodo importado
@@ -333,14 +378,21 @@ function importarAvance(event) {
       requestAnimationFrame(function() {
         try {
           (avance.dias || []).forEach(function(item) {
+            const estEl = document.getElementById('estado_'   + item.dia);
             const entEl = document.getElementById('entrada_'  + item.dia);
             const salEl = document.getElementById('salida_'   + item.dia);
             const almEl = document.getElementById('almuerzo_' + item.dia);
             if (!entEl) return;
+            if (estEl) estEl.value = item.estado || 'trabajado';
             entEl.value = item.entrada != null ? item.entrada : '';
             salEl.value = item.salida   != null ? item.salida   : '';
             almEl.value = item.almuerzo != null ? item.almuerzo : '0';
+            const estaBloqueado = item.estado === ESTADO_LIBRE || item.estado === ESTADO_FERIADO || item.estado === ESTADO_FALTA;
+            if (entEl) entEl.disabled = estaBloqueado;
+            if (salEl) salEl.disabled = estaBloqueado;
+            if (almEl) almEl.disabled = estaBloqueado;
             calcularFila(item.dia);
+            onEstadoChange(item.dia);
           });
 
           // ── 4. Restaurar descuentos adicionales

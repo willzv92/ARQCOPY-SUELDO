@@ -499,6 +499,50 @@ tbody tr.no-laborado .day-label .day-num { color: var(--muted); }
 }
 tbody tr.finde-oculto { display: none; }
 
+/* Fila con error de horario incompleto */
+tbody tr.fila-error { background: #fff5f5 !important; border-left: 4px solid var(--danger); }
+tbody tr.fila-error:hover { background: #fff0f0 !important; }
+
+/* Input con error */
+.input-error {
+  border-color: var(--danger) !important;
+  box-shadow: 0 0 0 3px rgba(231,76,60,0.12) !important;
+}
+
+/* Select de estado de día */
+.table-select {
+  border: 1.5px solid var(--border);
+  border-radius: 7px;
+  padding: 6px 10px;
+  font-family: 'DM Sans', sans-serif;
+  font-size: 0.8rem;
+  color: var(--text);
+  outline: none;
+  background: #fff;
+  width: 100%;
+  transition: border-color 0.18s, box-shadow 0.18s;
+}
+.table-select:focus {
+  border-color: var(--blue);
+  box-shadow: 0 0 0 3px rgba(58,139,191,0.12);
+}
+
+/* Badges para días libres y feriados */
+.badge-libre,
+.badge-feriado {
+  background: #eafaf1;
+  color: #1a9e58;
+  border: 1px solid #a3e4be;
+  font-size: 0.72rem;
+  letter-spacing: 0.03em;
+}
+
+/* Icono emoji en banners */
+.seguro-icon { font-size: 1rem; margin-right: 6px; }
+
+/* Ajuste: almuerzo defecto y horarios por defecto en form-grid */
+.form-group input[type="time"] { width: 118px; }
+
 tbody td {
   padding: 9px 12px;
   text-align: center;

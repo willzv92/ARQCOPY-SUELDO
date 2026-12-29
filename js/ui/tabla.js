@@ -5,9 +5,13 @@
 
 'use strict';
 
+/* ============================================================
+   GENERAR FILAS DE LA TABLA
+   ============================================================ */
 function generarDias() {
-  const { mes, anio, diaInicio } = readState();
+  const { mes, anio, diaInicio, diaFin, diaLibre, almuerzoDefecto, entradaDefecto, salidaDefecto } = readState();
   const total = getDiasEnMes(mes, anio);
+  const diasFin = diaFin || total;
 
   // Mostrar secciones
   document.getElementById('stepAsistencia').style.display  = 'block';
@@ -16,9 +20,10 @@ function generarDias() {
   document.getElementById('btnEjemplo').style.display      = 'inline-flex';
 
   // Etiqueta del período
-  const inicioLabel = diaInicio > 1 ? ` — inicio laboral: día ${diaInicio}` : '';
+  const inicioLabel = diaInicio > 1 ? ` — inicio: día ${diaInicio}` : '';
+  const finLabel    = diasFin < total ? ` — retiro: día ${diasFin}` : '';
   document.getElementById('labelPeriodo').textContent =
-    `${MESES[mes]} ${anio} — ${total} días (${getDiasHabiles(mes, anio)} días hábiles)${inicioLabel}`;
+    `${MESES[mes]} ${anio} — ${total} días${inicioLabel}${finLabel}`;
 
   // Construir filas de la tabla
   const tbody = document.getElementById('tbodyDias');
@@ -29,7 +34,8 @@ function generarDias() {
     const diaSem      = fecha.getDay();
     const esFinde     = diaSem === 0 || diaSem === 6;
     const nombreD     = DIAS_SEMANA[diaSem];
-    const noLaborado  = d < diaInicio; // días previos al inicio → no se cobran
+    const noLaborado  = d < diaInicio || d > diasFin;
+    const esLibre     = diaSem === diaLibre && !noLaborado;
 
     const tr = document.createElement('tr');
     tr.dataset.dia       = d;
@@ -47,13 +53,19 @@ function generarDias() {
             <span class="day-name">${nombreD}</span>
           </div>
         </td>
-        <td colspan="3" style="text-align:center;">
+        <td colspan="4" style="text-align:center;">
           <span class="hours-badge badge-no-laborado">No laboró</span>
         </td>
         <td id="horasTrab_${d}"><span class="hours-badge badge-no-laborado">—</span></td>
-        <td id="horasExtra_${d}"><span class="hours-badge badge-no-laborado">—</span></td>
+        <td id="horasExtra25_${d}"><span class="hours-badge badge-no-laborado">—</span></td>
+        <td id="horasExtra35_${d}"><span class="hours-badge badge-no-laborado">—</span></td>
       `;
     } else {
+      const estadoDefault = esLibre ? ESTADO_LIBRE : ESTADO_TRABAJADO;
+      const estadoSelected = estadoDefault;
+      const estadoDisabled = esLibre ? 'disabled' : '';
+      const inputsDisabled = esLibre ? 'disabled' : '';
+
       tr.innerHTML = `
         <td>
           <div class="day-label">
@@ -62,24 +74,35 @@ function generarDias() {
           </div>
         </td>
         <td>
+          <select id="estado_${d}" class="table-select" data-action="estado-change" data-dia="${d}" ${estadoDisabled}>
+            <option value="trabajado" ${estadoSelected === ESTADO_TRABAJADO ? 'selected' : ''}>Trabajado</option>
+            <option value="falta" ${estadoSelected === ESTADO_FALTA ? 'selected' : ''}>Falta</option>
+            <option value="libre" ${estadoSelected === ESTADO_LIBRE ? 'selected' : ''}>Libre</option>
+            <option value="feriado" ${estadoSelected === ESTADO_FERIADO ? 'selected' : ''}>Feriado</option>
+          </select>
+        </td>
+        <td>
           <input type="time" id="entrada_${d}"
-                 value="${esFinde ? '' : '08:00'}"
-                 data-action="campo-dia" data-dia="${d}" />
+                 value="${esLibre ? '' : entradaDefecto}"
+                 data-action="campo-dia" data-dia="${d}" ${inputsDisabled} />
         </td>
         <td>
           <input type="time" id="salida_${d}"
-                 value="${esFinde ? '' : '18:00'}"
-                 data-action="campo-dia" data-dia="${d}" />
+                 value="${esLibre ? '' : salidaDefecto}"
+                 data-action="campo-dia" data-dia="${d}" ${inputsDisabled} />
         </td>
         <td>
           <input type="number" class="table-number" id="almuerzo_${d}"
-                 value="${esFinde ? '0' : '60'}" min="0" max="240"
-                 data-action="campo-dia" data-dia="${d}" />
+                 value="${esLibre ? '0' : almuerzoDefecto}" min="0" max="240"
+                 data-action="campo-dia" data-dia="${d}" ${inputsDisabled} />
         </td>
         <td id="horasTrab_${d}">
-          <span class="hours-badge badge-absent">—</span>
+          <span class="hours-badge">${esLibre ? '8.00h' : '—'}</span>
         </td>
-        <td id="horasExtra_${d}">
+        <td id="horasExtra25_${d}">
+          <span class="hours-badge badge-extra" style="opacity:0.35;">0h</span>
+        </td>
+        <td id="horasExtra35_${d}">
           <span class="hours-badge badge-extra" style="opacity:0.35;">0h</span>
         </td>
       `;
@@ -88,7 +111,7 @@ function generarDias() {
   }
 
   // Calcular solo las filas laborables con valores predeterminados
-  for (let d = diaInicio; d <= total; d++) {
+  for (let d = diaInicio; d <= diasFin; d++) {
     calcularFila(d);
   }
 
@@ -102,25 +125,58 @@ function generarDias() {
    CÁLCULO DE FILA INDIVIDUAL
    ============================================================ */
 function calcularFila(dia) {
-  const entrada  = document.getElementById(`entrada_${dia}`)?.value;
-  const salida   = document.getElementById(`salida_${dia}`)?.value;
-  const almuerzo = parseInt(document.getElementById(`almuerzo_${dia}`)?.value) || 0;
+  const estadoSel = document.getElementById(`estado_${dia}`)?.value || ESTADO_TRABAJADO;
+  const entrada   = document.getElementById(`entrada_${dia}`)?.value;
+  const salida    = document.getElementById(`salida_${dia}`)?.value;
+  const almuerzo  = parseInt(document.getElementById(`almuerzo_${dia}`)?.value) || 0;
 
   const celTrab  = document.getElementById(`horasTrab_${dia}`);
-  const celExtra = document.getElementById(`horasExtra_${dia}`);
-  if (!celTrab || !celExtra) return;
+  const celExtra25 = document.getElementById(`horasExtra25_${dia}`);
+  const celExtra35 = document.getElementById(`horasExtra35_${dia}`);
+  const fila     = document.querySelector(`#tbodyDias tr[data-dia="${dia}"]`);
+  if (!celTrab || !celExtra25 || !celExtra35 || !fila) return;
 
-  if (!entrada || !salida || entrada >= salida) {
-    celTrab.innerHTML  = `<span class="hours-badge badge-absent" title="Sin registro de entrada/salida">Sin registro</span>`;
-    celExtra.innerHTML = `<span class="hours-badge badge-absent" title="Sin registro de entrada/salida">—</span>`;
+  // Limpiar clases de error previas
+  fila.classList.remove('fila-error');
+  [entrada, salida, almuerzo].forEach(() => {}); // placeholder
+
+  // ── Estados sin inputs ──
+  if (estadoSel === ESTADO_LIBRE || estadoSel === ESTADO_FERIADO) {
+    celTrab.innerHTML  = `<span class="hours-badge badge-normal">${fmtHrs(HORAS_DIARIAS)}</span>`;
+    celExtra25.innerHTML = `<span class="hours-badge badge-extra" style="opacity:0.35;">0h</span>`;
+    celExtra35.innerHTML = `<span class="hours-badge badge-extra" style="opacity:0.35;">0h</span>`;
+    fila.classList.remove('fila-error');
     actualizarStats();
     return;
   }
 
-  // Día de descanso: 8h trabajadas, extras = "Descanso" en verde
-  if (esDescanso(entrada, salida, almuerzo)) {
-    celTrab.innerHTML  = `<span class="hours-badge badge-normal">8.00h</span>`;
-    celExtra.innerHTML = `<span class="hours-badge badge-descanso">Descanso</span>`;
+  if (estadoSel === ESTADO_FALTA) {
+    celTrab.innerHTML  = `<span class="hours-badge badge-absent">0.00h</span>`;
+    celExtra25.innerHTML = `<span class="hours-badge badge-extra" style="opacity:0.35;">0h</span>`;
+    celExtra35.innerHTML = `<span class="hours-badge badge-extra" style="opacity:0.35;">0h</span>`;
+    fila.classList.remove('fila-error');
+    actualizarStats();
+    return;
+  }
+
+  // ── Estado TRABAJADO ──
+  // Validar que tenga entrada y salida
+  let tieneError = false;
+  if (!entrada || !salida || entrada >= salida) {
+    tieneError = true;
+    fila.classList.add('fila-error');
+    if (!entrada) document.getElementById(`entrada_${dia}`)?.classList.add('input-error');
+    if (!salida || entrada >= salida) document.getElementById(`salida_${dia}`)?.classList.add('input-error');
+  } else {
+    fila.classList.remove('fila-error');
+    document.getElementById(`entrada_${dia}`)?.classList.remove('input-error');
+    document.getElementById(`salida_${dia}`)?.classList.remove('input-error');
+  }
+
+  if (tieneError) {
+    celTrab.innerHTML  = `<span class="hours-badge badge-absent" style="color:var(--danger);">⚠ Completa horario</span>`;
+    celExtra25.innerHTML = `<span class="hours-badge badge-extra" style="opacity:0.35;">0h</span>`;
+    celExtra35.innerHTML = `<span class="hours-badge badge-extra" style="opacity:0.35;">0h</span>`;
     actualizarStats();
     return;
   }
@@ -130,10 +186,15 @@ function calcularFila(dia) {
   const minutos  = (sh * 60 + sm) - (eh * 60 + em) - almuerzo;
   const horas    = Math.max(0, minutos / 60);
   const extras   = Math.max(0, horas - HORAS_DIARIAS);
+  const extras25 = Math.min(extras, 2);
+  const extras35 = Math.max(0, extras - 2);
 
   celTrab.innerHTML = `<span class="hours-badge badge-normal">${fmtHrs(horas)}</span>`;
-  celExtra.innerHTML = extras > 0
-    ? `<span class="hours-badge badge-extra">+${fmtHrs(extras)}</span>`
+  celExtra25.innerHTML = extras25 > 0
+    ? `<span class="hours-badge badge-extra">+${fmtHrs(extras25)}</span>`
+    : `<span class="hours-badge badge-extra" style="opacity:0.35;">0h</span>`;
+  celExtra35.innerHTML = extras35 > 0
+    ? `<span class="hours-badge badge-extra">+${fmtHrs(extras35)}</span>`
     : `<span class="hours-badge badge-extra" style="opacity:0.35;">0h</span>`;
 
   actualizarStats();
@@ -157,7 +218,7 @@ function actualizarTotalesTabla(acum) {
   let hayDatos = false;
 
   detalle.forEach(({ estado, horas }) => {
-    if (estado === 'falta') return;
+    if (estado === 'fuera') return;
     hayDatos = true;
     sumTrab += horas;
     if (estado === 'ok' && horas > HORAS_DIARIAS) {
@@ -182,8 +243,17 @@ function actualizarStats(acum) {
   const a = acum || acumularAsistencia();
   actualizarTotalesTabla(a);
 
-  const { diasRealesMes, horasRegla, horasTrabajadas, horasEfectivas, totalExtras, totalExtras_25, totalExtras_35, deficitBruto, horasNoCubiertas } = obtenerTotalesAsistencia(a);
-  const s = calcularSueldo(horasEfectivas, horasRegla, totalExtras_25, totalExtras_35, horasNoCubiertas);
+  const { diasRealesMes, diasEnContrato, horasRegla, horasTrabajadas, horasEfectivas, totalExtras, totalExtras_25, totalExtras_35, deficitBruto, horasNoCubiertas, diasLibres, diasSinHorario, extrasUsadas_25, extrasUsadas_35 } = obtenerTotalesAsistencia(a);
+  const s = calcularSueldo(
+    horasEfectivas, horasRegla, totalExtras_25, totalExtras_35, horasNoCubiertas,
+    extrasUsadas_25, extrasUsadas_35, diasEnContrato, diasRealesMes
+  );
+
+  // Construir mensaje de días sin horario
+  let msgSinHorario = '';
+  if (diasSinHorario && diasSinHorario.length > 0) {
+    msgSinHorario = `<span class="stat-value c-danger" style="font-size:0.75rem;">⚠ ${diasSinHorario.length} día(s) sin horario: ${diasSinHorario.join(', ')}</span>`;
+  }
 
   statsGrid.innerHTML = `
     <div class="stat-card">
@@ -191,12 +261,29 @@ function actualizarStats(acum) {
       <span class="stat-value c-blue">${diasRealesMes}</span>
     </div>
     <div class="stat-card">
+      <span class="stat-label">Días de Contrato</span>
+      <span class="stat-value c-blue">${diasEnContrato}</span>
+    </div>
+    <div class="stat-card">
+      <span class="stat-label">Días Libres / Feriados</span>
+      <span class="stat-value c-blue">${diasLibres}</span>
+    </div>
+    ${msgSinHorario ? `
+    <div class="stat-card">
+      <span class="stat-label">Sin Horario</span>
+      ${msgSinHorario}
+    </div>` : ''}
+    <div class="stat-card">
       <span class="stat-label">Valor Hora</span>
       <span class="stat-value c-blue">${fmtSol(valorHoraPara(readState().sueldoBase))}</span>
     </div>
     <div class="stat-card">
-      <span class="stat-label">H. Extras Netas</span>
-      <span class="stat-value c-orange">${totalExtras.toFixed(2)}h</span>
+      <span class="stat-label">H. Extras 25 %</span>
+      <span class="stat-value c-orange">${totalExtras_25.toFixed(2)}h</span>
+    </div>
+    <div class="stat-card">
+      <span class="stat-label">H. Extras 35 %</span>
+      <span class="stat-value c-orange">${totalExtras_35.toFixed(2)}h</span>
     </div>
     <div class="stat-card">
       <span class="stat-label">Pago H. Extras</span>
@@ -221,18 +308,11 @@ function actualizarStats(acum) {
 /* ============================================================
    REPLICAR HORARIO A TODOS LOS DÍAS
    ============================================================ */
-
-/**
- * Propaga los valores de un día fuente a todos los demás días.
- * Se llama cuando el usuario cambia cualquier campo de un día
- * mientras el toggle está activo, O cuando activa el toggle.
- * @param {number|null} diaFuente - día que disparó el cambio;
- *   si es null se toma el primer día con entrada definida.
- */
 function replicarHorario(diaFuente) {
   const activo    = document.getElementById('chkReplica').checked;
   if (!activo) return;
-  const { diaInicio } = readState();
+  const { diaInicio, diaFin, diaLibre, almuerzoDefecto, entradaDefecto, salidaDefecto } = readState();
+  const diasFin   = diaFin || getDiasEnMes(readState().mes, readState().anio);
 
   const filas = Array.from(document.querySelectorAll('#tbodyDias tr[data-dia]'));
 
@@ -241,11 +321,13 @@ function replicarHorario(diaFuente) {
   if (!dRef) {
     for (const fila of filas) {
       const d = parseInt(fila.dataset.dia);
-      if (d < diaInicio) continue;
+      if (d < diaInicio || d > diasFin) continue;
+      const est = document.getElementById(`estado_${d}`)?.value || ESTADO_TRABAJADO;
+      if (est !== ESTADO_TRABAJADO) continue;
       if (document.getElementById(`entrada_${d}`)?.value) { dRef = d; break; }
     }
   }
-  if (!dRef) return; // no hay ningún día con datos aún
+  if (!dRef) return;
 
   const entradaRef  = document.getElementById(`entrada_${dRef}`)?.value  || '';
   const salidaRef   = document.getElementById(`salida_${dRef}`)?.value   || '';
@@ -255,8 +337,11 @@ function replicarHorario(diaFuente) {
 
   filas.forEach(fila => {
     const d = parseInt(fila.dataset.dia);
-    if (d < diaInicio) return; // skip días no laborados
+    if (d < diaInicio || d > diasFin) return;
     if (d === dRef) return;
+    const estSel = document.getElementById(`estado_${d}`)?.value || ESTADO_TRABAJADO;
+    if (estSel !== ESTADO_TRABAJADO) return;
+
     const entEl = document.getElementById(`entrada_${d}`);
     const salEl = document.getElementById(`salida_${d}`);
     const almEl = document.getElementById(`almuerzo_${d}`);
@@ -268,8 +353,36 @@ function replicarHorario(diaFuente) {
   });
 }
 
-/* Se llama desde oninput de cualquier campo de la tabla */
+/* Se llama desde oninput de cualquier campo de la tabla o cambio de estado */
 function onCampoChange(dia) {
   calcularFila(dia);
   replicarHorario(dia);
+}
+
+function onEstadoChange(dia) {
+  const estadoSel = document.getElementById(`estado_${dia}`)?.value || ESTADO_TRABAJADO;
+  const entEl = document.getElementById(`entrada_${dia}`);
+  const salEl = document.getElementById(`salida_${dia}`);
+  const almEl = document.getElementById(`almuerzo_${dia}`);
+  const fila = document.querySelector(`#tbodyDias tr[data-dia="${dia}"]`);
+
+  if (estadoSel === ESTADO_LIBRE || estadoSel === ESTADO_FERIADO) {
+    // Bloquear inputs y mostrar 8 h
+    if (entEl) { entEl.value = ''; entEl.disabled = true; }
+    if (salEl) { salEl.value = ''; salEl.disabled = true; }
+    if (almEl) { almEl.value = '0'; almEl.disabled = true; }
+    fila?.classList.remove('fila-error');
+  } else if (estadoSel === ESTADO_FALTA) {
+    if (entEl) { entEl.value = ''; entEl.disabled = true; }
+    if (salEl) { salEl.value = ''; salEl.disabled = true; }
+    if (almEl) { almEl.value = '0'; almEl.disabled = true; }
+    fila?.classList.remove('fila-error');
+  } else {
+    // Trabajado: desbloquear inputs y aplicar defaults si están vacíos
+    if (entEl) { entEl.disabled = false; if (!entEl.value) entEl.value = readState().entradaDefecto; }
+    if (salEl) { salEl.disabled = false; if (!salEl.value) salEl.value = readState().salidaDefecto; }
+    if (almEl) { almEl.disabled = false; if (!almEl.value) almEl.value = readState().almuerzoDefecto; }
+  }
+  calcularFila(dia);
+  actualizarStats();
 }

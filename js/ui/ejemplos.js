@@ -4,32 +4,46 @@
    LLENAR EJEMPLO
    ============================================================ */
 function llenarEjemplo() {
-  const { mes, anio, diaInicio } = readState();
+  const { mes, anio, diaInicio, diaFin, diaLibre, entradaDefecto, salidaDefecto, almuerzoDefecto } = readState();
   const total = getDiasEnMes(mes, anio);
+  const diasFin = diaFin || total;
 
   // Horarios variados para días laborales
   const salidaOpciones = ['17:00','17:30','18:00','18:30','19:00','19:30','20:00','20:30'];
 
   for (let d = 1; d <= total; d++) {
-    if (d < diaInicio) continue; // skip días no laborados
+    if (d < diaInicio || d > diasFin) continue; // skip días fuera de contrato
 
-    const esFinde = esFinDeSemana(mes, anio, d);
+    const diaSem = new Date(anio, mes, d).getDay();
+    const esLibre = diaSem === diaLibre;
+    const esFinde = diaSem === 0 || diaSem === 6;
 
     const entEl = document.getElementById(`entrada_${d}`);
     const salEl = document.getElementById(`salida_${d}`);
     const almEl = document.getElementById(`almuerzo_${d}`);
+    const estEl = document.getElementById(`estado_${d}`);
     if (!entEl) continue;
 
-    if (esFinde) {
+    // Día libre o fin de semana sin registro
+    if (esLibre || esFinde) {
+      estEl.value = esLibre ? ESTADO_LIBRE : ESTADO_TRABAJADO;
       entEl.value = '';
       salEl.value = '';
       almEl.value = '0';
+      entEl.disabled = true;
+      salEl.disabled = true;
+      almEl.disabled = true;
     } else {
-      entEl.value = '08:00';
+      estEl.value = ESTADO_TRABAJADO;
+      entEl.disabled = false;
+      salEl.disabled = false;
+      almEl.disabled = false;
+      entEl.value = entradaDefecto;
       salEl.value = salidaOpciones[d % salidaOpciones.length];
-      almEl.value = '60';
+      almEl.value = almuerzoDefecto;
     }
     calcularFila(d);
+    onEstadoChange(d);
   }
 
   if (!readState().nombre) {

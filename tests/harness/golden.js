@@ -379,7 +379,11 @@ function ejecutar(def) {
     totals.horasRegla,
     totals.totalExtras_25,
     totals.totalExtras_35,
-    totals.horasNoCubiertas
+    totals.horasNoCubiertas,
+    totals.extrasUsadas_25,
+    totals.extrasUsadas_35,
+    totals.diasEnContrato,
+    totals.diasRealesMes
   );
   const resumen = w.obtenerResumenEmpleado();
 
@@ -392,7 +396,8 @@ function ejecutar(def) {
     const d = tr.dataset.dia;
     filas[d] = {
       trab: normalizeText(w.document.getElementById('horasTrab_' + d)?.textContent),
-      extra: normalizeText(w.document.getElementById('horasExtra_' + d)?.textContent),
+      extra25: normalizeText(w.document.getElementById('horasExtra25_' + d)?.textContent),
+      extra35: normalizeText(w.document.getElementById('horasExtra35_' + d)?.textContent),
     };
   });
 
@@ -430,7 +435,7 @@ function ejecutar(def) {
     textos: {
       labelPeriodo: normalizeText(getVal(w, 'labelPeriodo') || w.document.getElementById('labelPeriodo').textContent),
       seguroInfo: normalizeText(w.document.getElementById('seguroInfoText').textContent),
-      diaInicioInfo: normalizeText(w.document.getElementById('diaInicioInfoText').textContent),
+      diaInicioInfo: normalizeText((w.document.getElementById('diaInicioInfoText') || {}).textContent),
       totalHorasTrab: normalizeText(w.document.getElementById('totalHorasTrab').textContent),
       totalHorasExtra: normalizeText(w.document.getElementById('totalHorasExtra').textContent),
       descuentoTotal: normalizeText(w.document.getElementById('descuentoTotalVal').textContent),

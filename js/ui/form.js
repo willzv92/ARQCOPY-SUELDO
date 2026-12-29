@@ -13,9 +13,13 @@ function readState() {
     mes:           parseInt(el('mes').value),
     anio:          parseInt(el('anio').value),
     seguro:        el('seguro').value,
-    // Sueldo base del período (variable en el tiempo). Default: sueldo mínimo vigente.
     sueldoBase:    parseFloat(el('sueldoBase')?.value) || SUELDO_BASE,
     diaInicio:     Math.max(1, parseInt(el('diaInicio')?.value) || 1),
+    diaFin:        Math.max(1, parseInt(el('diaFin')?.value) || getDiasEnMes(parseInt(el('mes').value) || 0, parseInt(el('anio').value) || 2026)),
+    diaLibre:      parseInt(el('diaLibre')?.value) || DIA_LIBRE_DEFECTO,
+    almuerzoDefecto: parseInt(el('almuerzoDefecto')?.value) || ALMUERZO_DEFECTO,
+    entradaDefecto:  el('entradaDefecto')?.value  || HORARIO_DEFECTO.entrada,
+    salidaDefecto:   el('salidaDefecto')?.value   || HORARIO_DEFECTO.salida,
     diaActivacion: parseInt(el('diaActivacion')?.value) || 1,
   };
 }
@@ -41,47 +45,70 @@ function actualizarInfoSeguro() {
   const tasa  = tipo === 'afp' ? TASA_AFP : TASA_ONP;
   const label = tipo === 'afp' ? 'AFP (11.37%)' : 'ONP (13%)';
 
-  // Sueldo base real del período (puede diferir del mínimo vigente)
-  const sueldoBase = readState().sueldoBase;
+  const { sueldoBase, diaFin: diaFinV, diaInicio: diaInicioV, mes, anio } = readState();
+  const total = getDiasEnMes(mes, anio);
+  const desdeSeguro = Math.max(diaInicioV, dia);
+  const diasSeguro  = Math.max(0, (diaFinV || total) - desdeSeguro + 1);
 
-  let baseCalculo, descCalc;
-  if (dia <= 1) {
-    baseCalculo = sueldoBase;
-    descCalc    = sueldoBase * tasa;
-    banner.style.display = 'flex';
-    texto.textContent = `${label}: descuento sobre sueldo base completo ${fmtSol(sueldoBase)} → descuento = ${fmtSol(descCalc)}.`;
+  // Base del seguro: sueldoBase × (díasSeguro / días del mes), sin considerar faltas
+  const baseSeguro  = sueldoBase * (diasSeguro / total);
+  const descCalc    = baseSeguro * tasa;
+
+  banner.style.display = 'flex';
+  if (dia <= 1 && !(diaFinV || total) > total) {
+    texto.textContent = `${label}: base sobre sueldo base completo ${fmtSol(sueldoBase)} → descuento = ${fmtSol(descCalc)}.`;
   } else {
-    baseCalculo = sueldoBase * ((DIAS_MES_BASE - (dia - 1)) / DIAS_MES_BASE);
-    descCalc    = baseCalculo * tasa;
-    banner.style.display = 'flex';
-    texto.textContent = `${label}: activación día ${dia} → base proporcional = ${fmtSol(sueldoBase)} × (${DIAS_MES_BASE - (dia - 1)}/${DIAS_MES_BASE}) = ${fmtSol(baseCalculo)} → descuento = ${fmtSol(descCalc)}.`;
+    texto.textContent = `${label}: activación día ${dia}, contrato hasta día ${diaFinV || total}. `
+      + `Base proporcional = ${fmtSol(sueldoBase)} × (${diasSeguro}/${total} días) = ${fmtSol(baseSeguro)} → descuento = ${fmtSol(descCalc)}.`;
   }
 }
 
 /* ============================================================
-   INFO DE DÍA DE INICIO LABORAL
+   INFO DE DÍA DE INICIO Y RETIRO LABORAL
    ============================================================ */
 function actualizarInfoDiaInicio() {
-  const { mes, anio, diaInicio: dia } = readState();
+  const { mes, anio, diaInicio: dia, diaFin: diaFinV, sueldoBase } = readState();
   const banner  = document.getElementById('diaInicioInfo');
   const texto   = document.getElementById('diaInicioInfoText');
   if (!banner || !texto) return;
 
   const total = getDiasEnMes(mes, anio);
-  const sueldoBase = readState().sueldoBase;
+  const diasFin = diaFinV || total;
+  const diasEnContrato = Math.max(0, diasFin - dia + 1);
+  const sueldoMaximo = sueldoBase * (diasEnContrato / total);
 
-  if (dia <= 1) {
+  if (dia <= 1 && (!diaFinV || diaFinV >= total)) {
     banner.style.display = 'none';
     return;
   }
 
-  const diasNoPagados = dia - 1;
-  const diasLaborales = total - diasNoPagados;
-  const sueldoProporcional = sueldoBase * (Math.max(0, DIAS_MES_BASE - diasNoPagados) / DIAS_MES_BASE);
+  const diasAntes = dia - 1;
+  const diasDespues = total - diasFin;
+  let msg = `Contrato del día ${dia} al día ${diasFin} de ${MESES[mes]} ${anio} `
+    + `(${diasEnContrato} día(s) de contrato sobre ${total} días del mes). `
+    + `Sueldo base máximo del período: S/ ${sueldoMaximo.toFixed(2)}.`;
+
+  if (diasAntes > 0) msg += ` Los primeros ${diasAntes} día(s) del mes no se pagan.`;
+  if (diasDespues > 0) msg += ` Después del día ${diasFin} no se pagan días.`;
 
   banner.style.display = 'flex';
-  texto.textContent = `El empleado empieza el día ${dia}: los primeros ${diasNoPagados} día(s) no se pagan. `
-    + `Laborará ${diasLaborales} día(s) del mes. Sueldo base máximo del período: S/ ${sueldoProporcional.toFixed(2)}.`;
+  texto.textContent = msg;
+}
+
+/* ============================================================
+   INFO DE SUELDO BASE Y VALOR HORA DERIVADO
+   ============================================================ */
+function actualizarInfoSueldoBase() {
+  const { sueldoBase: base } = readState();
+  const banner  = document.getElementById('sueldoBaseInfo');
+  const texto   = document.getElementById('sueldoBaseInfoText');
+  if (!banner || !texto) return;
+
+  const vh      = valorHoraPara(base);
+  const esDefecto = base === SUELDO_BASE;
+  banner.style.display = 'flex';
+  texto.textContent = `Valor hora: ${fmtSol(vh)} (S/ ${base.toLocaleString('es-PE')} ÷ 30 ÷ 8).`
+    + (esDefecto ? ' Usando el sueldo mínimo vigente.' : ' Sueldo base personalizado para este período.');
 }
 
 /* ============================================================

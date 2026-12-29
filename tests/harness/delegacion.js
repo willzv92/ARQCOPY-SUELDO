@@ -83,12 +83,12 @@ ok('input dia-inicio-input → aviso con el día 10', /10/.test(d.getElementById
 di.value = '1'; input(di);
 
 /* ── 4. Edición de celda (el data-action está en el input, dentro del td) ── */
-d.getElementById('entrada_5').value = '08:00';
-d.getElementById('salida_5').value = '20:00';
-d.getElementById('almuerzo_5').value = '60';
-input(d.getElementById('almuerzo_5'));
-ok('input campo-dia → recalcula la fila 5 (12h − 60min = 11h)',
-   /11\.00/.test(d.getElementById('horasTrab_5').textContent), d.getElementById('horasTrab_5').textContent);
+d.getElementById('entrada_2').value = '08:00';
+d.getElementById('salida_2').value = '20:00';
+d.getElementById('almuerzo_2').value = '60';
+input(d.getElementById('almuerzo_2'));
+ok('input campo-dia → recalcula la fila 2 (12h − 60min = 11h)',
+   /11\.00/.test(d.getElementById('horasTrab_2').textContent), d.getElementById('horasTrab_2').textContent);
 
 /* ── 5. Réplica de horario (usa el primer día con entrada) ── */
 d.getElementById('entrada_1').value = '08:00';
@@ -96,8 +96,8 @@ d.getElementById('salida_1').value = '21:00';
 d.getElementById('chkReplica').checked = true;
 change(d.querySelector('[data-action="replicar-toggle"]'));
 ok('change replicar-toggle → propaga el día 1 al resto',
-   d.getElementById('salida_5').value === '21:00' && d.getElementById('entrada_5').value === '08:00',
-   [d.getElementById('entrada_5').value, d.getElementById('salida_5').value]);
+   d.getElementById('salida_2').value === '21:00' && d.getElementById('entrada_2').value === '08:00',
+   [d.getElementById('entrada_2').value, d.getElementById('salida_2').value]);
 d.getElementById('chkReplica').checked = false;
 
 /* ── 6. Descuentos ── */

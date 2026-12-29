@@ -9,8 +9,12 @@ function calcularYMostrar() {
 
   // Un solo barrido de la tabla, compartido por totales y resumen
   const acum = acumularAsistencia();
-  const { diasRealesMes, horasRegla, horasTrabajadas, horasEfectivas, totalExtras, totalExtras_25, totalExtras_35, deficitBruto, horasNoCubiertas } = obtenerTotalesAsistencia(acum);
-  const s = calcularSueldo(horasEfectivas, horasRegla, totalExtras_25, totalExtras_35, horasNoCubiertas);
+  const { diasRealesMes, horasRegla, horasTrabajadas, horasEfectivas, totalExtras, totalExtras_25, totalExtras_35, deficitBruto, horasNoCubiertas, diasEnContrato, diasLibres, extrasUsadas_25, extrasUsadas_35 } = obtenerTotalesAsistencia(acum);
+  const { diasMes } = readState();
+  const s = calcularSueldo(
+    horasEfectivas, horasRegla, totalExtras_25, totalExtras_35, horasNoCubiertas,
+    extrasUsadas_25, extrasUsadas_35, diasEnContrato, diasMes
+  );
 
   const hoy = new Date().toLocaleDateString('es-PE', {
     day: '2-digit', month: 'long', year: 'numeric'
@@ -20,7 +24,7 @@ function calcularYMostrar() {
 
   const html = renderBoleta({
     mes, anio, nombre, hoy, s, resumen, sueldoBase,
-    diasRealesMes, horasRegla, diaInicioV,
+    diasRealesMes, horasRegla, diaInicioV, diasEnContrato, diasLibres,
     horasEfectivas, horasNoCubiertas, deficitBruto,
   });
 
@@ -35,70 +39,64 @@ function calcularYMostrar() {
    el HTML. No lee el DOM ni ejecuta cálculos de negocio.
    ============================================================ */
 function renderBoleta({ mes, anio, nombre, hoy, s, resumen, sueldoBase,
-                        diasRealesMes, horasRegla, diaInicioV,
+                        diasRealesMes, horasRegla, diaInicioV, diasEnContrato, diasLibres,
                         horasEfectivas, horasNoCubiertas, deficitBruto }) {
-  // ── Regla 3: sueldo proporcional a horas (horasNoCubiertas > 0)
-  // Muestra el desglose: horas efectivas / horas reglamentarias
-  const diasLaboralesPeriodo = DIAS_MES_BASE - (diaInicioV - 1);
-  const sueldoBaseMaximo     = sueldoBase * (diasLaboralesPeriodo / DIAS_MES_BASE);
+  const diasMes = s.diasMes;
+  const diasNoLibres = diasEnContrato - diasLibres;
 
-  const labelSueldoBase = diaInicioV > 1
-    ? `Sueldo Base Proporcional (${fmtSol(sueldoBase)} × ${diasLaboralesPeriodo}/${DIAS_MES_BASE} días, desde día ${diaInicioV})`
+  // ── Sueldo base prorrateado por días de contrato ──
+  const labelSueldoBase = diaInicioV > 1 || diasEnContrato < diasMes
+    ? `Sueldo Base Prorrateado (${fmtSol(sueldoBase)} × ${diasEnContrato}/${diasMes} días del mes)`
     : `Sueldo Base Mensual (mes completo)`;
 
-  const rowSueldoBase = horasNoCubiertas > 0
+  const rowSueldoBase = `
+    <div class="boleta-row">
+      <span class="label">${labelSueldoBase}</span>
+      <span class="value">${fmtSol(s.sueldoBaseMax)}</span>
+    </div>`;
+
+  const rowDescuentoFaltas = horasNoCubiertas > 0
     ? `
       <div class="boleta-row">
-        <span class="label">${labelSueldoBase}</span>
-        <span class="value">${fmtSol(sueldoBaseMaximo)}</span>
-      </div>
-      <div class="boleta-row">
-        <span class="label">
-          Proporcional por horas (${horasEfectivas.toFixed(2)}h / ${horasRegla}h regl.)
-        </span>
-        <span class="value desc">= ${fmtSol(s.sueldoProporcional)}</span>
+        <span class="label desc">Descuento faltas (${horasNoCubiertas.toFixed(2)} h × ${fmtSol(s.valorHora)} h)</span>
+        <span class="value desc">- ${fmtSol(s.descuentoFaltas)}</span>
       </div>`
-    : `
-      <div class="boleta-row">
-        <span class="label">${labelSueldoBase}</span>
-        <span class="value">${fmtSol(sueldoBaseMaximo)}</span>
-      </div>`;
+    : '';
 
-  // ── Extras netas
+  // ── Extras netas (después de compensar déficit)
   let rowsExtras = '';
   if (s.extras_25 > 0) {
     rowsExtras += `
       <div class="boleta-row">
-        <span class="label">H. Extras al 25% (${fmtHrs(s.extras_25)} × ${fmtSol(s.valorHora * (1 + TASA_EXTRA_25))})</span>
+        <span class="label">H. Extras netas 25 % (${fmtHrs(s.extras_25)} × ${fmtSol(s.valorHora * (1 + TASA_EXTRA_25))})</span>
         <span class="value extra">+ ${fmtSol(s.extras_25 * s.valorHora * (1 + TASA_EXTRA_25))}</span>
       </div>`;
   }
   if (s.extras_35 > 0) {
     rowsExtras += `
       <div class="boleta-row">
-        <span class="label">H. Extras al 35% (${fmtHrs(s.extras_35)} × ${fmtSol(s.valorHora * (1 + TASA_EXTRA_35))})</span>
+        <span class="label">H. Extras netas 35 % (${fmtHrs(s.extras_35)} × ${fmtSol(s.valorHora * (1 + TASA_EXTRA_35))})</span>
         <span class="value extra">+ ${fmtSol(s.extras_35 * s.valorHora * (1 + TASA_EXTRA_35))}</span>
       </div>`;
   }
 
-  // ── Nota de extras usadas para compensar déficit (informativa)
-  const horasCompensadas = deficitBruto - horasNoCubiertas;
+  // ── Extras usadas para compensar déficit (informativa, no se pagan)
+  const horasCompensadas = (s.extrasUsadas_25 || 0) + (s.extrasUsadas_35 || 0);
   const rowCompensacion = horasCompensadas > 0 ? `
       <div class="boleta-row">
         <span class="label" style="color:var(--muted);font-style:italic;">
-          H. Extras usadas para cubrir déficit (${fmtHrs(horasCompensadas)}) — no se pagan
+          H. Extras usadas para cubrir faltas (${fmtHrs(horasCompensadas)}) — no se pagan
         </span>
         <span class="value" style="color:var(--muted);">—</span>
       </div>` : '';
 
-  // ── Seguro
+  // ── Seguro (base fija sobre días de contrato, sin considerar faltas)
   let seccionSeguro = '';
   if (s.descuentoSeguro > 0) {
     if (s.esProporcionado) {
-      const diasEfectivos = DIAS_MES_BASE - (s.diaActivacion - 1);
       seccionSeguro = `
       <div class="boleta-row">
-        <span class="label">${s.labelSeguro} — base: ${fmtSol(sueldoBase)} × (${diasEfectivos}/${DIAS_MES_BASE} días desde día ${s.diaActivacion}) = ${fmtSol(s.baseSeguro)}</span>
+        <span class="label">${s.labelSeguro} — base: ${fmtSol(sueldoBase)} × (${s.diasSeguro}/${diasMes} días de contrato) = ${fmtSol(s.baseSeguro)}</span>
         <span class="value desc">- ${fmtSol(s.descuentoSeguro)}</span>
       </div>`;
     } else {
@@ -220,6 +218,7 @@ function renderBoleta({ mes, anio, nombre, hoy, s, resumen, sueldoBase,
       <div style="margin-bottom:20px;">
         <div class="boleta-section-title ingreso">📥 Ingresos</div>
         ${rowSueldoBase}
+        ${rowDescuentoFaltas}
         ${rowCompensacion}
         ${rowsExtras}
         <div class="boleta-subtotal">

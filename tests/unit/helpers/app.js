@@ -65,12 +65,13 @@ function crearDocumento() {
   };
   doc.get = function get(id) { return campos.get(id) ?? null; };
 
-  /* Crea la fila de un día con sus tres inputs */
+  /* Crea la fila de un día con sus tres inputs y su select de estado */
   doc.dia = function dia(n, opciones = {}) {
-    const { entrada = '', salida = '', almuerzo = 0 } = opciones;
+    const { entrada = '', salida = '', almuerzo = 0, estado = 'trabajado' } = opciones;
     const tr = elemento('tr');
     tr.dataset.dia = String(n);
     filas.push(tr);
+    doc.set('estado_' + n, estado);
     doc.set('entrada_' + n, entrada);
     doc.set('salida_' + n, salida);
     doc.set('almuerzo_' + n, almuerzo);
@@ -93,7 +94,8 @@ function crearDocumento() {
 
 /* Símbolos que el bundle toca durante la carga (js/main.js -> init) */
 const ELEMENTOS_BASE = [
-  'nombreEmpleado', 'mes', 'anio', 'seguro', 'diaInicio', 'diaActivacion',
+  'nombreEmpleado', 'mes', 'anio', 'seguro', 'diaInicio', 'diaFin', 'diaLibre',
+  'almuerzoDefecto', 'entradaDefecto', 'salidaDefecto', 'diaActivacion',
   'seguroInfo', 'seguroInfoText', 'grupoDiaActivacion',
   'diaInicioInfo', 'diaInicioInfoText', 'tbodyDias',
 ];
@@ -101,10 +103,13 @@ const ELEMENTOS_BASE = [
 const EPILOGO = `
 globalThis.__app = {
   SUELDO_BASE, SUELDO_BASE_TXT, DIAS_MES_BASE, HORAS_DIARIAS, VALOR_HORA,
-  TASA_EXTRA_25, TASA_EXTRA_35, TASA_AFP, TASA_ONP, MESES, DIAS_SEMANA,
+  TASA_EXTRA_25, TASA_EXTRA_35, TASA_AFP, TASA_ONP,
+  ALMUERZO_DEFECTO, HORARIO_DEFECTO, DIA_LIBRE_DEFECTO,
+  ESTADO_TRABAJADO, ESTADO_FALTA, ESTADO_LIBRE, ESTADO_FERIADO, ESTADO_FUERA, ESTADOS,
+  MESES, DIAS_SEMANA,
   getDiasEnMes, getDiasHabiles, esFinDeSemana,
   fmtSol, fmtHrs, fmtResumenHoras,
-  readState, esDescanso, acumularAsistencia,
+  readState, acumularAsistencia,
   obtenerTotalesAsistencia, obtenerResumenEmpleado,
   calcularSueldo, obtenerDescuentosAdicionales,
 };
@@ -140,7 +145,12 @@ function cargarApp(estado = {}) {
   vm.runInContext(EPILOGO, ctx, { filename: '<exports>' });
 
   // Estado inicial (init() ya corrió y sobrescribió mes/anio)
-  const porDefecto = { nombreEmpleado: 'Test', mes: '3', anio: '2026', seguro: 'afp', diaInicio: '1', diaActivacion: '1' };
+  const porDefecto = {
+    nombreEmpleado: 'Test', mes: '3', anio: '2026', seguro: 'afp',
+    diaInicio: '1', diaFin: '', diaLibre: '0',
+    almuerzoDefecto: '30', entradaDefecto: '08:30', salidaDefecto: '17:00',
+    diaActivacion: '1',
+  };
   for (const [id, v] of Object.entries({ ...porDefecto, ...estado })) doc.set(id, v);
 
   return { doc, app: ctx.__app, ctx };

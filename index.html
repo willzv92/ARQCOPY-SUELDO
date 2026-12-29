@@ -116,6 +116,27 @@
           <span id="diaInicioInfoText"></span>
         </div>
 
+        <!-- Día de salida/retiro (opcional; vacío = fin de mes) -->
+        <div class="form-group" id="grupoDiaFin" style="max-width:260px; margin-bottom:16px;">
+          <label for="diaFin">📅 ¿Hasta qué día trabajó? (vacío = fin de mes)</label>
+          <input type="number" id="diaFin" min="1" max="31" value=""
+                 placeholder="Ej: 20" data-action="dia-fin-input" />
+        </div>
+
+        <!-- Día libre semanal -->
+        <div class="form-group" id="grupoDiaLibre" style="max-width:260px; margin-bottom:16px;">
+          <label for="diaLibre">🗓️ Día libre semanal</label>
+          <select id="diaLibre" data-action="dia-libre-input">
+            <option value="0">Domingo</option>
+            <option value="1">Lunes</option>
+            <option value="2">Martes</option>
+            <option value="3">Miércoles</option>
+            <option value="4">Jueves</option>
+            <option value="5">Viernes</option>
+            <option value="6">Sábado</option>
+          </select>
+        </div>
+
         <!-- Día de activación (fuera del grid para no romper las 4 columnas) -->
         <div class="form-group" id="grupoDiaActivacion" style="display:none; max-width:260px; margin-bottom:16px;">
           <label for="diaActivacion">Día de activación del seguro</label>
@@ -127,6 +148,25 @@
         <div class="seguro-info" id="seguroInfo" style="display:none;">
           <span class="seguro-icon">ℹ️</span>
           <span id="seguroInfoText"></span>
+        </div>
+
+        <!-- Configuración por defecto (horario y almuerzo) -->
+        <div class="form-grid" style="margin-top:16px;">
+          <div class="form-group" style="max-width:180px;">
+            <label for="entradaDefecto">⏰ Entrada por defecto</label>
+            <input type="time" id="entradaDefecto" value="08:30"
+                   data-action="entrada-defecto-input" />
+          </div>
+          <div class="form-group" style="max-width:180px;">
+            <label for="salidaDefecto">⏰ Salida por defecto</label>
+            <input type="time" id="salidaDefecto" value="17:00"
+                   data-action="salida-defecto-input" />
+          </div>
+          <div class="form-group" style="max-width:160px;">
+            <label for="almuerzoDefecto">🍽️ Almuerzo (min)</label>
+            <input type="number" id="almuerzoDefecto" min="0" max="240" value="30"
+                   data-action="almuerzo-defecto-input" />
+          </div>
         </div>
 
         <div class="actions-row">
@@ -174,11 +214,13 @@
             <thead>
               <tr>
                 <th class="th-dia">Día</th>
+                <th>Estado</th>
                 <th>Hora Entrada</th>
                 <th>Hora Salida</th>
                 <th>Almuerzo (min)</th>
                 <th>Horas Trab.</th>
-                <th>H. Extras</th>
+                <th>H. Extras 25 %</th>
+                <th>H. Extras 35 %</th>
               </tr>
             </thead>
             <tbody id="tbodyDias"></tbody>
@@ -252,6 +294,9 @@
 
       <!-- Stats -->
       <div class="stats-grid" id="statsGrid"></div>
+
+      <!-- Banner de campos pendientes (se muestra si hay días "Trabajado" sin horario) -->
+      <div id="bannerCamposPendientes" style="display:none;"></div>
 
       <!-- CTA Calcular -->
       <div style="margin-bottom:24px;">
