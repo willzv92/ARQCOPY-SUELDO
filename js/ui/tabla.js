@@ -258,7 +258,7 @@ function actualizarTotalesTabla(acum) {
 
   if (!hayDatos) { bar.style.display = 'none'; return; }
 
-  bar.style.display  = 'flex';
+  bar.style.display  = 'table-row';
   celTot.textContent   = fmtHrs(sumTrab);
   celExtra25.textContent = sumExtra25 > 0 ? '+' + fmtHrs(sumExtra25) : '0h';
   celExtra35.textContent = sumExtra35 > 0 ? '+' + fmtHrs(sumExtra35) : '0h';
@@ -273,11 +273,12 @@ function actualizarStats(acum) {
 
   const a = acum || acumularAsistencia();
   actualizarTotalesTabla(a);
+  actualizarInfoSeguro(a);
 
   const { diasRealesMes, diasEnContrato, horasRegla, horasTrabajadas, horasEfectivas, totalExtras, totalExtras_25, totalExtras_35, deficitBruto, horasNoCubiertas, diasLibres, diasSinHorario, extrasUsadas_25, extrasUsadas_35 } = obtenerTotalesAsistencia(a);
   const s = calcularSueldo(
     horasEfectivas, horasRegla, totalExtras_25, totalExtras_35, horasNoCubiertas,
-    extrasUsadas_25, extrasUsadas_35, diasEnContrato
+    extrasUsadas_25, extrasUsadas_35, diasEnContrato, a
   );
 
   // Construir mensaje de días sin horario

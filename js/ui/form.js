@@ -19,24 +19,17 @@ function readState() {
     almuerzoDefecto: parseInt(el('almuerzoDefecto')?.value) || ALMUERZO_DEFECTO,
     entradaDefecto:  el('entradaDefecto')?.value  || HORARIO_DEFECTO.entrada,
     salidaDefecto:   el('salidaDefecto')?.value   || HORARIO_DEFECTO.salida,
-    diaActivacion: parseInt(el('diaActivacion')?.value) || 1,
   };
 }
 
 /* ============================================================
    INFO DE SEGURO SOCIAL
    ============================================================ */
-function actualizarInfoSeguro() {
-  const { seguro: tipo, diaActivacion: dia } = readState();
+function actualizarInfoSeguro(acum) {
+  const { seguro: tipo, sueldoBase, diaInicio, diaFin } = readState();
   const banner      = document.getElementById('seguroInfo');
   const texto       = document.getElementById('seguroInfoText');
-  const grupodia    = document.getElementById('grupoDiaActivacion');
-
-  // Mostrar / ocultar campo de día de activación
-  if (tipo !== 'ninguno') {
-    grupodia.style.display = 'flex';
-  } else {
-    grupodia.style.display = 'none';
+  if (tipo === 'ninguno') {
     banner.style.display   = 'none';
     return;
   }
@@ -44,18 +37,12 @@ function actualizarInfoSeguro() {
   const tasa  = tipo === 'afp' ? TASA_AFP : TASA_ONP;
   const label = tipo === 'afp' ? 'AFP (11.37%)' : 'ONP (13%)';
 
-  const { sueldoBase, diaFin: diaFinV, diaInicio: diaInicioV, mes, anio } = readState();
-  const total = getDiasEnMes(mes, anio);
-  const desdeSeguro = Math.max(diaInicioV, dia);
-  const diasSeguro  = Math.max(0, (diaFinV || total) - desdeSeguro + 1);
-
-  // Base del seguro: sueldoBase × (díasSeguro / 30), sin considerar faltas
-  const valorDia    = sueldoBase / DIAS_MES_BASE;
-  const baseSeguro  = valorDia * diasSeguro;
+  const diasSeguro  = obtenerDiasSeguro(acum);
+  const baseSeguro  = sueldoBase * (diasSeguro / DIAS_MES_BASE);
   const descCalc    = baseSeguro * tasa;
 
   banner.style.display = 'flex';
-  texto.textContent = `${label}: activación día ${dia}, contrato día ${diaInicioV} al día ${diaFinV || total}. `
+  texto.textContent = `${label}: período del día ${diaInicio} al día ${diaFin}, excluyendo faltas e incluyendo libres y feriados. `
     + `Base proporcional = ${fmtSol(sueldoBase)} × (${diasSeguro}/30 días) = ${fmtSol(baseSeguro)} → descuento = ${fmtSol(descCalc)}.`;
 }
 
@@ -123,4 +110,3 @@ function actualizarInfoSueldoBase() {
   texto.textContent = `Valor hora: ${fmtSol(vh)} (S/ ${base.toLocaleString('es-PE')} ÷ 30 ÷ 8).`
     + (esDefecto ? ' Usando el sueldo mínimo vigente.' : ' Sueldo base personalizado para este período.');
 }
-

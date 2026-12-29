@@ -79,6 +79,15 @@ function acumularAsistencia() {
   return { diasRealesMes, diasEnContrato, horasRegla, detalle, diasSinHorario };
 }
 
+/* El seguro usa el mismo período de trabajo y excluye las faltas.
+   Libres y feriados cuentan como días completos; las extras y los
+   déficits de jornadas parciales no cambian la cantidad de días. */
+function obtenerDiasSeguro(acum) {
+  const { diasEnContrato, detalle } = acum || acumularAsistencia();
+  const diasFalta = detalle.filter(({ estado }) => estado === ESTADO_FALTA).length;
+  return Math.max(0, diasEnContrato - diasFalta);
+}
+
 /* ============================================================
    OBTENER TOTALES DE LA TABLA
    Clasifica cada día según su estado y acumula:

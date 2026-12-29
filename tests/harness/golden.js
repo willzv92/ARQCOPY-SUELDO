@@ -172,7 +172,7 @@ const PATRONES = {
    ESCENARIOS
    ------------------------------------------------------------ */
 function escenarios() {
-  const base = { anio: 2026, diaInicio: 1, seguro: 'ninguno', diaActivacion: 1 };
+  const base = { anio: 2026, diaInicio: 1, seguro: 'ninguno' };
 
   return [
     {
@@ -259,12 +259,13 @@ function escenarios() {
       dias: { laborables: PATRONES.ochoHoras, finDeSemana: 'descanso' },
     },
     {
-      id: '09-activacion-seguro-dia-10',
+      id: '09-periodo-seguro-dias-10-a-20',
       ...base,
       mes: 3,
       seguro: 'afp',
-      diaActivacion: 10,
-      nombre: 'Escenario Nueve Activación Día 10',
+      diaInicio: 10,
+      diaFin: 20,
+      nombre: 'Escenario Nueve Período Días 10 a 20',
       dias: { laborables: PATRONES.ochoHoras, finDeSemana: 'descanso' },
     },
     {
@@ -302,7 +303,6 @@ function escenarios() {
       mes: 5,
       diaInicio: 5,
       seguro: 'afp',
-      diaActivacion: 8,
       nombre: 'Escenario Doce Mixto',
       dias: {
         laborables: PATRONES.ochoHoras,
@@ -343,6 +343,17 @@ function escenarios() {
       nombre: 'Escenario Quince Sueldo Base 1500',
       dias: { laborables: PATRONES.ochoHoras, finDeSemana: 'descanso' },
     },
+    {
+      id: '16-seguro-periodo-con-falta-libre-y-feriado',
+      ...base,
+      mes: 3,
+      diaInicio: 5,
+      diaFin: 20,
+      seguro: 'onp',
+      nombre: 'Escenario Dieciséis Seguro Sin Faltas',
+      dias: { laborables: PATRONES.ochoHoras, finDeSemana: 'descanso' },
+      estados: { 5: 'libre', 10: 'falta', 20: 'feriado' },
+    },
   ];
 }
 
@@ -358,8 +369,8 @@ function ejecutar(def) {
   setVal(w, 'anio', String(def.anio));
   setVal(w, 'seguro', def.seguro);
   setVal(w, 'diaInicio', String(def.diaInicio));
+  setVal(w, 'diaFin', def.diaFin == null ? '' : String(def.diaFin));
   w.actualizarInfoSeguro();
-  setVal(w, 'diaActivacion', String(def.diaActivacion));
   w.actualizarInfoDiaInicio();
 
   if (def.sueldoBase != null) {
@@ -370,6 +381,10 @@ function ejecutar(def) {
   w.generarDias();
 
   aplicarPatron(w, def, (d, ds) => horarioDia(def, d, ds));
+  Object.entries(def.estados || {}).forEach(([dia, estado]) => {
+    setVal(w, 'estado_' + dia, estado);
+    w.onEstadoChange(Number(dia));
+  });
 
   (def.descuentos || []).forEach(([c, m]) => agregarDescuento(w, c, m));
 
@@ -426,8 +441,8 @@ function ejecutar(def) {
       mes: def.mes,
       anio: def.anio,
       diaInicio: def.diaInicio,
+      diaFin: def.diaFin || totalDias(def.mes, def.anio),
       seguro: def.seguro,
-      diaActivacion: def.diaActivacion,
       nombre: def.nombre,
       descuentos: def.descuentos || [],
     },

@@ -95,8 +95,8 @@ function crearDocumento() {
 /* Símbolos que el bundle toca durante la carga (js/main.js -> init) */
 const ELEMENTOS_BASE = [
   'nombreEmpleado', 'mes', 'anio', 'seguro', 'diaInicio', 'diaFin', 'diaLibre',
-  'almuerzoDefecto', 'entradaDefecto', 'salidaDefecto', 'diaActivacion',
-  'seguroInfo', 'seguroInfoText', 'grupoDiaActivacion',
+  'almuerzoDefecto', 'entradaDefecto', 'salidaDefecto',
+  'seguroInfo', 'seguroInfoText',
   'diaInicioInfo', 'diaInicioInfoText', 'tbodyDias',
 ];
 
@@ -109,7 +109,7 @@ globalThis.__app = {
   MESES, DIAS_SEMANA,
   getDiasEnMes, getDiasHabiles, esFinDeSemana,
   fmtSol, fmtHrs, fmtResumenHoras,
-  readState, acumularAsistencia,
+  readState, acumularAsistencia, obtenerDiasSeguro,
   obtenerTotalesAsistencia, obtenerResumenEmpleado,
   calcularSueldo, obtenerDescuentosAdicionales,
 };
@@ -149,7 +149,6 @@ function cargarApp(estado = {}) {
     nombreEmpleado: 'Test', mes: '3', anio: '2026', seguro: 'afp',
     diaInicio: '1', diaFin: '', diaLibre: '0',
     almuerzoDefecto: '30', entradaDefecto: '08:30', salidaDefecto: '17:00',
-    diaActivacion: '1',
   };
   for (const [id, v] of Object.entries({ ...porDefecto, ...estado })) doc.set(id, v);
 

@@ -465,34 +465,29 @@ tbody tr.no-laborado .day-label .day-num { color: var(--muted); }
   letter-spacing: 0.03em;
 }
 
-/* Barra de totales debajo de la tabla */
+/* Totales en la misma tabla: conservan las columnas incluso al desplazarla */
 .totales-bar {
-  display: flex;
-  align-items: center;
-  gap: 28px;
   background: var(--navy);
-  border-radius: 0 0 10px 10px;
-  padding: 12px 20px;
-  flex-wrap: wrap;
 }
-.totales-bar-label {
+.totales-bar > th,
+.totales-bar > td {
+  padding: 12px 14px;
+  text-align: center;
+  white-space: nowrap;
+}
+.totales-bar > .totales-bar-label {
+  padding-left: 20px;
+  text-align: left;
   font-size: 0.70rem;
   font-weight: 700;
   letter-spacing: 0.10em;
   text-transform: uppercase;
   color: #a8c4d8;
-  margin-right: auto;
-}
-.totales-bar-item {
-  font-size: 0.82rem;
-  color: rgba(255,255,255,0.75);
-  font-weight: 500;
 }
 .totales-bar-val {
   font-family: 'Space Mono', monospace;
   font-weight: 700;
   color: #fff;
-  margin-left: 4px;
 }
 .totales-bar-extra {
   color: var(--orange);

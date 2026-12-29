@@ -12,7 +12,7 @@ function calcularYMostrar() {
   const { diasRealesMes, horasRegla, horasTrabajadas, horasEfectivas, totalExtras, totalExtras_25, totalExtras_35, deficitBruto, horasNoCubiertas, diasEnContrato, diasLibres, extrasUsadas_25, extrasUsadas_35 } = obtenerTotalesAsistencia(acum);
   const s = calcularSueldo(
     horasEfectivas, horasRegla, totalExtras_25, totalExtras_35, horasNoCubiertas,
-    extrasUsadas_25, extrasUsadas_35, diasEnContrato
+    extrasUsadas_25, extrasUsadas_35, diasEnContrato, acum
   );
 
   const hoy = new Date().toLocaleDateString('es-PE', {
@@ -88,22 +88,14 @@ function renderBoleta({ mes, anio, nombre, hoy, s, resumen, sueldoBase,
         <span class="value" style="color:var(--muted);">—</span>
       </div>` : '';
 
-  // ── Seguro (base fija sobre días de contrato, sin considerar faltas)
+  // ── Seguro (mismo período de trabajo, excluyendo faltas)
   let seccionSeguro = '';
   if (s.descuentoSeguro > 0) {
-    if (s.esProporcionado) {
-      seccionSeguro = `
+    seccionSeguro = `
       <div class="boleta-row">
-        <span class="label">${s.labelSeguro} — base: ${fmtSol(sueldoBase)} ÷ 30 × ${s.diasSeguro} días de contrato = ${fmtSol(s.baseSeguro)}</span>
+        <span class="label">${s.labelSeguro} — base: ${fmtSol(sueldoBase)} ÷ 30 × ${s.diasSeguro} días sin faltas = ${fmtSol(s.baseSeguro)}</span>
         <span class="value desc">- ${fmtSol(s.descuentoSeguro)}</span>
       </div>`;
-    } else {
-      seccionSeguro = `
-      <div class="boleta-row">
-        <span class="label">${s.labelSeguro} sobre ${fmtSol(sueldoBase)} (inscrito desde día 1)</span>
-        <span class="value desc">- ${fmtSol(s.descuentoSeguro)}</span>
-      </div>`;
-    }
   }
 
   // ── Descuentos adicionales

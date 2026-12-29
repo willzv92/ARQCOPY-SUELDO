@@ -22,7 +22,7 @@ function guardarAvancesEnStorage(lista) {
 
 /* Guarda el estado actual */
 function guardarAvance() {
-  const { nombre, mes, anio, seguro, sueldoBase, diaActivacion, diaInicio, diaFin, almuerzoDefecto, entradaDefecto, salidaDefecto } = readState();
+  const { nombre, mes, anio, seguro, sueldoBase, diaInicio, diaFin, almuerzoDefecto, entradaDefecto, salidaDefecto } = readState();
   const filas   = document.querySelectorAll('#tbodyDias tr[data-dia]');
 
   if (!filas.length) {
@@ -65,7 +65,6 @@ function guardarAvance() {
     almuerzoDefecto,
     entradaDefecto,
     salidaDefecto,
-    diaActivacion,
     dias,
     descuentos,
     guardadoEn: new Date().toLocaleString('es-PE'),
@@ -148,8 +147,6 @@ function cargarAvance(id) {
   document.getElementById('mes').value            = avance.mes;
   document.getElementById('anio').value           = avance.anio;
   document.getElementById('seguro').value         = avance.seguro;
-  const diaActEl = document.getElementById('diaActivacion');
-  if (diaActEl) diaActEl.value = avance.diaActivacion ?? 1;
   const diaIniEl2 = document.getElementById('diaInicio');
   if (diaIniEl2) diaIniEl2.value = avance.diaInicio ?? 1;
   const diaFinEl = document.getElementById('diaFin');
@@ -220,7 +217,7 @@ function borrarAvance(id) {
    EXPORTAR / IMPORTAR AVANCE (JSON)
    ============================================================ */
 function exportarAvance() {
-  const { nombre, mes, anio, seguro, sueldoBase, diaActivacion, diaInicio, diaFin, diaLibre, almuerzoDefecto, entradaDefecto, salidaDefecto } = readState();
+  const { nombre, mes, anio, seguro, sueldoBase, diaInicio, diaFin, diaLibre, almuerzoDefecto, entradaDefecto, salidaDefecto } = readState();
   const filas         = document.querySelectorAll('#tbodyDias tr[data-dia]');
 
   if (!filas.length) {
@@ -274,7 +271,7 @@ function exportarAvance() {
     totales.horasNoCubiertas,
     totales.extrasUsadas_25,
     totales.extrasUsadas_35,
-    totales.diasEnContrato
+    totales.diasEnContrato, acum
   );
 
   const avance = {
@@ -282,7 +279,6 @@ function exportarAvance() {
     mes, anio, seguro, sueldoBase,
     diaInicio, diaFin, diaLibre,
     almuerzoDefecto, entradaDefecto, salidaDefecto,
-    diaActivacion,
     dias, descuentos,
     // Snapshot del cálculo al momento de exportar (resumen y boleta de pago)
     calculo: {
@@ -344,9 +340,6 @@ function importarAvance(event) {
       document.getElementById('mes').value            = avance.mes != null ? avance.mes : '';
       document.getElementById('anio').value           = avance.anio != null ? avance.anio : '';
       document.getElementById('seguro').value         = avance.seguro || 'ninguno';
-
-      const diaActEl = document.getElementById('diaActivacion');
-      if (diaActEl) diaActEl.value = avance.diaActivacion != null ? avance.diaActivacion : 1;
 
       const diaIniEl = document.getElementById('diaInicio');
       if (diaIniEl) diaIniEl.value = avance.diaInicio != null ? avance.diaInicio : 1;

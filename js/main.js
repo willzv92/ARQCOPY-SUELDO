@@ -20,10 +20,9 @@ const ACCIONES = {
     'borrar-avance':     (el) => borrarAvance(+el.dataset.id),
   },
   input: {
-    'seguro-input':      () => actualizarInfoSeguro(),
-    'dia-inicio-input':  () => actualizarInfoDiaInicio(),
-    'sueldo-base-input': () => actualizarInfoSueldoBase(),
-    'dia-fin-input':     () => actualizarInfoDiaInicio(),
+    'dia-inicio-input':  () => { actualizarInfoDiaInicio(); actualizarStats(); },
+    'sueldo-base-input': () => { actualizarInfoSueldoBase(); actualizarStats(); },
+    'dia-fin-input':     () => { actualizarInfoDiaInicio(); actualizarStats(); },
     'almuerzo-defecto-input': () => actualizarInfoSueldoBase(),
     'entrada-defecto-input':  () => {},
     'salida-defecto-input':   () => {},
@@ -31,7 +30,7 @@ const ACCIONES = {
     'desc-input':        () => actualizarTotalDescuentos(),
   },
   change: {
-    'seguro-change':     () => actualizarInfoSeguro(),
+    'seguro-change':     () => actualizarStats(),
     'estado-change':     (el) => onEstadoChange(+el.dataset.dia),
     'importar':          (el, ev) => importarAvance(ev),
   },

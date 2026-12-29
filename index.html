@@ -123,13 +123,6 @@
                  placeholder="Ej: 20" data-action="dia-fin-input" />
         </div>
 
-        <!-- Día de activación (fuera del grid para no romper las 4 columnas) -->
-        <div class="form-group" id="grupoDiaActivacion" style="display:none; max-width:260px; margin-bottom:16px;">
-          <label for="diaActivacion">Día de activación del seguro</label>
-          <input type="number" id="diaActivacion" min="1" max="31" value="1"
-                 placeholder="1–31" data-action="seguro-input" />
-        </div>
-
         <!-- Info seguro -->
         <div class="seguro-info" id="seguroInfo" style="display:none;">
           <span class="seguro-icon">ℹ️</span>
@@ -198,21 +191,15 @@
               </tr>
             </thead>
             <tbody id="tbodyDias"></tbody>
+            <tfoot>
+              <tr class="totales-bar" id="totalesBar" style="display:none;">
+                <th colspan="5" scope="row" class="totales-bar-label">TOTAL DEL MES</th>
+                <td id="totalHorasTrab" class="totales-bar-val">—</td>
+                <td id="totalHorasExtra25" class="totales-bar-val totales-bar-extra">—</td>
+                <td id="totalHorasExtra35" class="totales-bar-val totales-bar-extra">—</td>
+              </tr>
+            </tfoot>
           </table>
-        </div>
-
-        <!-- FILA TOTALES -->
-        <div class="totales-bar" id="totalesBar" style="display:none;">
-          <span class="totales-bar-label">TOTAL DEL MES</span>
-          <span class="totales-bar-item">
-            Horas Trab.: <span id="totalHorasTrab" class="totales-bar-val">—</span>
-          </span>
-          <span class="totales-bar-item">
-            H. Extras 25 %: <span id="totalHorasExtra25" class="totales-bar-val">—</span>
-          </span>
-          <span class="totales-bar-item">
-            H. Extras 35 %: <span id="totalHorasExtra35" class="totales-bar-val totales-bar-extra">—</span>
-          </span>
         </div>
 
         <!-- EXPORTAR / IMPORTAR AVANCE -->
