@@ -7,6 +7,9 @@
 
 /* ============================================================
    GENERAR FILAS DE LA TABLA
+   Crea las filas que faltan sin borrar los valores ya ingresados
+   por el usuario. Solo aplica las condiciones de inicio y cierre
+   de contrato (días fuera de rango se bloquean).
    ============================================================ */
 function generarDias() {
   const { mes, anio, diaInicio, diaFin, almuerzoDefecto, entradaDefecto, salidaDefecto } = readState();
@@ -25,11 +28,17 @@ function generarDias() {
   document.getElementById('labelPeriodo').textContent =
     `${MESES[mes]} ${anio} — ${total} días${inicioLabel}${finLabel}`;
 
-  // Construir filas de la tabla
+  // Construir filas de la tabla — solo crear las que no existen
   const tbody = document.getElementById('tbodyDias');
-  tbody.innerHTML = '';
+  const filasExistentes = {};
+  document.querySelectorAll('#tbodyDias tr[data-dia]').forEach(tr => {
+    filasExistentes[tr.dataset.dia] = tr;
+  });
 
   for (let d = 1; d <= total; d++) {
+    // Si la fila ya existe, no la tocamos (preservar valores del usuario)
+    if (filasExistentes[d]) continue;
+
     const fecha       = new Date(anio, mes, d);
     const diaSem      = fecha.getDay();
     const esFinde     = diaSem === 0 || diaSem === 6;
@@ -60,7 +69,7 @@ function generarDias() {
         <td id="horasExtra35_${d}"><span class="hours-badge badge-no-laborado">—</span></td>
       `;
     } else {
-      // Todos empiezan como Trabajado; el usuario puede cambiar a Libre/Feriado desde el selector
+      // Día laborable: crear con valores por defecto
       tr.innerHTML = `
         <td>
           <div class="day-label">
@@ -105,7 +114,18 @@ function generarDias() {
     tbody.appendChild(tr);
   }
 
-  // Calcular solo las filas laborables con valores predeterminados
+  // Aplicar clases de no-laborado a filas existentes si el rango cambió
+  document.querySelectorAll('#tbodyDias tr[data-dia]').forEach(tr => {
+    const d = parseInt(tr.dataset.dia);
+    const noLaborado = d < diaInicio || d > diasFin;
+    if (noLaborado) {
+      tr.classList.add('no-laborado');
+    } else {
+      tr.classList.remove('no-laborado');
+    }
+  });
+
+  // Calcular filas laborables que tengan valores por defecto vacíos
   for (let d = diaInicio; d <= diasFin; d++) {
     calcularFila(d);
   }
@@ -209,18 +229,20 @@ function calcularFila(dia) {
 /* ============================================================
    TOTALES AL PIE DE LA TABLA
    Proyección del mismo barrido: horas brutas del mes y extras
-   brutas (sin compensar déficit).
+   separadas en tramo 25 % y tramo 35 %.
    ============================================================ */
 function actualizarTotalesTabla(acum) {
   const celTot   = document.getElementById('totalHorasTrab');
-  const celExtra = document.getElementById('totalHorasExtra');
+  const celExtra25 = document.getElementById('totalHorasExtra25');
+  const celExtra35 = document.getElementById('totalHorasExtra35');
   const bar      = document.getElementById('totalesBar');
-  if (!celTot || !celExtra || !bar) return;
+  if (!celTot || !celExtra25 || !celExtra35 || !bar) return;
 
   const { detalle } = acum || acumularAsistencia();
 
   let sumTrab  = 0;
-  let sumExtra = 0;
+  let sumExtra25 = 0;
+  let sumExtra35 = 0;
   let hayDatos = false;
 
   detalle.forEach(({ estado, horas }) => {
@@ -228,7 +250,9 @@ function actualizarTotalesTabla(acum) {
     hayDatos = true;
     sumTrab += horas;
     if (estado === 'ok' && horas > HORAS_DIARIAS) {
-      sumExtra += horas - HORAS_DIARIAS;
+      const extras = horas - HORAS_DIARIAS;
+      sumExtra25 += Math.min(extras, 2);
+      sumExtra35 += Math.max(0, extras - 2);
     }
   });
 
@@ -236,7 +260,8 @@ function actualizarTotalesTabla(acum) {
 
   bar.style.display  = 'flex';
   celTot.textContent   = fmtHrs(sumTrab);
-  celExtra.textContent = sumExtra > 0 ? '+' + fmtHrs(sumExtra) : '0h';
+  celExtra25.textContent = sumExtra25 > 0 ? '+' + fmtHrs(sumExtra25) : '0h';
+  celExtra35.textContent = sumExtra35 > 0 ? '+' + fmtHrs(sumExtra35) : '0h';
 }
 
 /* ============================================================
@@ -311,58 +336,9 @@ function actualizarStats(acum) {
   `;
 }
 
-/* ============================================================
-   REPLICAR HORARIO A TODOS LOS DÍAS
-   ============================================================ */
-function replicarHorario(diaFuente) {
-  const activo    = document.getElementById('chkReplica').checked;
-  if (!activo) return;
-  const { diaInicio, diaFin, almuerzoDefecto, entradaDefecto, salidaDefecto } = readState();
-  const diasFin   = diaFin || getDiasEnMes(readState().mes, readState().anio);
-
-  const filas = Array.from(document.querySelectorAll('#tbodyDias tr[data-dia]'));
-
-  // Determinar día fuente
-  let dRef = diaFuente;
-  if (!dRef) {
-    for (const fila of filas) {
-      const d = parseInt(fila.dataset.dia);
-      if (d < diaInicio || d > diasFin) continue;
-      const est = document.getElementById(`estado_${d}`)?.value || ESTADO_TRABAJADO;
-      if (est !== ESTADO_TRABAJADO) continue;
-      if (document.getElementById(`entrada_${d}`)?.value) { dRef = d; break; }
-    }
-  }
-  if (!dRef) return;
-
-  const entradaRef  = document.getElementById(`entrada_${dRef}`)?.value  || '';
-  const salidaRef   = document.getElementById(`salida_${dRef}`)?.value   || '';
-  const almuerzoRef = document.getElementById(`almuerzo_${dRef}`)?.value || '60';
-
-  if (!entradaRef) return;
-
-  filas.forEach(fila => {
-    const d = parseInt(fila.dataset.dia);
-    if (d < diaInicio || d > diasFin) return;
-    if (d === dRef) return;
-    const estSel = document.getElementById(`estado_${d}`)?.value || ESTADO_TRABAJADO;
-    if (estSel !== ESTADO_TRABAJADO) return;
-
-    const entEl = document.getElementById(`entrada_${d}`);
-    const salEl = document.getElementById(`salida_${d}`);
-    const almEl = document.getElementById(`almuerzo_${d}`);
-    if (!entEl) return;
-    entEl.value = entradaRef;
-    salEl.value = salidaRef;
-    almEl.value = almuerzoRef;
-    calcularFila(d);
-  });
-}
-
 /* Se llama desde oninput de cualquier campo de la tabla o cambio de estado */
 function onCampoChange(dia) {
   calcularFila(dia);
-  replicarHorario(dia);
 }
 
 function onEstadoChange(dia) {

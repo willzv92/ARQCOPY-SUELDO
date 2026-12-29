@@ -32,7 +32,6 @@ const ACCIONES = {
   },
   change: {
     'seguro-change':     () => actualizarInfoSeguro(),
-    'replicar-toggle':   () => replicarHorario(null),
     'estado-change':     (el) => onEstadoChange(+el.dataset.dia),
     'importar':          (el, ev) => importarAvance(ev),
   },

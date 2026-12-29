@@ -90,17 +90,7 @@ input(d.getElementById('almuerzo_2'));
 ok('input campo-dia → recalcula la fila 2 (12h − 60min = 11h)',
    /11\.00/.test(d.getElementById('horasTrab_2').textContent), d.getElementById('horasTrab_2').textContent);
 
-/* ── 5. Réplica de horario (usa el primer día con entrada) ── */
-d.getElementById('entrada_1').value = '08:00';
-d.getElementById('salida_1').value = '21:00';
-d.getElementById('chkReplica').checked = true;
-change(d.querySelector('[data-action="replicar-toggle"]'));
-ok('change replicar-toggle → propaga el día 1 al resto',
-   d.getElementById('salida_2').value === '21:00' && d.getElementById('entrada_2').value === '08:00',
-   [d.getElementById('entrada_2').value, d.getElementById('salida_2').value]);
-d.getElementById('chkReplica').checked = false;
-
-/* ── 6. Descuentos ── */
+/* ── 5. Descuentos ── */
 click(d.querySelector('[data-action="agregar-descuento"]'));
 ok('click agregar-descuento → 1 ítem', d.querySelectorAll('.descuento-item').length === 1);
 const monto = d.getElementById('descMonto_1');
@@ -144,7 +134,7 @@ const mainFuente = fs.readFileSync(path.join(ROOT, 'js', 'main.js'), 'utf8');
 const registradas = [...mainFuente.matchAll(/'([a-z-]+)':\s*(?:\(|\(\w*\s*=>)/g)].map(m => m[1]);
 const sinHandler = [...new Set(dataActions)].filter(a => !registradas.includes(a));
 ok('todo data-action del DOM tiene handler en ACCIONES', sinHandler.length === 0, sinHandler);
-ok('ACCIONES registra los 12 data-action', registradas.length >= 12, registradas.length);
+ok('ACCIONES registra los 11 data-action', registradas.length >= 11, registradas.length);
 
 process.stdout.write(fallos
   ? `\n✘ ${fallos} fallo(s) de ${total} comprobaciones\n`

@@ -183,18 +183,6 @@
       </div>
 
       <div class="card card-table">
-        <div class="table-toolbar">
-          <label class="toggle-label">
-            <input type="checkbox" id="chkReplica" data-action="replicar-toggle" />
-            <span class="toggle-track"><span class="toggle-thumb"></span></span>
-            Replicar horario del primer día a todos
-          </label>
-          <div class="leyenda">
-            <span class="ley-badge badge-normal">Horas normales</span>
-            <span class="ley-badge badge-extra">Horas extras</span>
-          </div>
-        </div>
-
         <div class="table-wrap">
           <table id="tablaDias">
             <thead>
@@ -217,10 +205,13 @@
         <div class="totales-bar" id="totalesBar" style="display:none;">
           <span class="totales-bar-label">TOTAL DEL MES</span>
           <span class="totales-bar-item">
-            Horas trabajadas: <span id="totalHorasTrab" class="totales-bar-val">—</span>
+            Horas Trab.: <span id="totalHorasTrab" class="totales-bar-val">—</span>
           </span>
           <span class="totales-bar-item">
-            Horas extras: <span id="totalHorasExtra" class="totales-bar-val totales-bar-extra">—</span>
+            H. Extras 25 %: <span id="totalHorasExtra25" class="totales-bar-val">—</span>
+          </span>
+          <span class="totales-bar-item">
+            H. Extras 35 %: <span id="totalHorasExtra35" class="totales-bar-val totales-bar-extra">—</span>
           </span>
         </div>
 
