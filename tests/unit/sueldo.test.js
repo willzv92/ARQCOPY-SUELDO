@@ -97,7 +97,7 @@ test('AFP 11.37% sobre días de contrato (mes completo, base = 1230 × 30/30)', 
   assert.equal(r.baseSeguro, 1230);
   assert.equal(r.descuentoSeguro, 1230 * 0.1137);
   assert.ok(Math.abs(r.descuentoSeguro - 139.851) < 1e-9);
-  assert.equal(r.labelSeguro, 'AFP (11.37%)');
+  assert.equal(r.labelSeguro, 'AFP (11.37%) — 30 día(s) de contrato');
   assert.ok(Math.abs(r.neto - (1230 - 139.851)) < 1e-9);
 });
 
@@ -107,7 +107,7 @@ test('ONP 13% sobre días de contrato (mes completo)', () => {
   assert.equal(r.baseSeguro, 1230);
   assert.equal(r.descuentoSeguro, 1230 * 0.13);
   assert.equal(r.descuentoSeguro, 159.9);
-  assert.equal(r.labelSeguro, 'ONP (13.00%)');
+  assert.equal(r.labelSeguro, 'ONP (13.00%) — 30 día(s) de contrato');
   assert.equal(r.neto, 1230 - 159.9);
 });
 
@@ -181,7 +181,7 @@ test('AFP 11.37% sobre sueldo base 1500 (días de contrato)', () => {
   assert.equal(r.baseSeguro, 1500);
   assert.equal(r.descuentoSeguro, 1500 * 0.1137);
   assert.ok(Math.abs(r.descuentoSeguro - 170.55) < 1e-9);
-  assert.equal(r.labelSeguro, 'AFP (11.37%)');
+  assert.equal(r.labelSeguro, 'AFP (11.37%) — 30 día(s) de contrato');
 });
 
 test('sueldo base vacío (default) sigue usando el mínimo vigente 1230 → valor hora 5.12', () => {

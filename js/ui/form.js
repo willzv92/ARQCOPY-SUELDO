@@ -55,12 +55,8 @@ function actualizarInfoSeguro() {
   const descCalc    = baseSeguro * tasa;
 
   banner.style.display = 'flex';
-  if (dia <= 1 && !(diaFinV || total) > total) {
-    texto.textContent = `${label}: base sobre sueldo base completo ${fmtSol(sueldoBase)} → descuento = ${fmtSol(descCalc)}.`;
-  } else {
-    texto.textContent = `${label}: activación día ${dia}, contrato hasta día ${diaFinV || total}. `
-      + `Base proporcional = ${fmtSol(sueldoBase)} × (${diasSeguro}/30 días) = ${fmtSol(baseSeguro)} → descuento = ${fmtSol(descCalc)}.`;
-  }
+  texto.textContent = `${label}: activación día ${dia}, contrato día ${diaInicioV} al día ${diaFinV || total}. `
+    + `Base proporcional = ${fmtSol(sueldoBase)} × (${diasSeguro}/30 días) = ${fmtSol(baseSeguro)} → descuento = ${fmtSol(descCalc)}.`;
 }
 
 /* ============================================================

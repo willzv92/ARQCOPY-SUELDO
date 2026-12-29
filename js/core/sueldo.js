@@ -48,25 +48,21 @@ function calcularSueldo(horasEfectivas, horasRegla, totalExtras_25, totalExtras_
     tasaSeguro    = tipoSeguro === 'afp' ? TASA_AFP : TASA_ONP;
     diaActivacion = st.diaActivacion || 1;
 
-    // El seguro cubre desde max(diaInicio, diaActivación) hasta díaFin
+    // El seguro cubre desde max(diaInicio, diaActivación) hasta díaFin.
+    // Siempre se calcula proporcional a los días de contrato efectivos;
+    // nunca se aplica el sueldo base completo del mes si no se trabajó todo el mes.
     const desdeSeguro = Math.max(diaInicioV, diaActivacion);
     diasSeguro        = Math.max(0, diaFinV - desdeSeguro + 1);
 
-    if (diaActivacion > 1 || diaActivacion > diaInicioV) {
-      // Proporcional: sueldoBase × (díasSeguro / 30)
-      baseSeguro = sueldoBase * (diasSeguro / DIAS_MES_BASE);
-      esProporcionado = true;
-    } else {
-      baseSeguro = sueldoBase;
-    }
+    // Proporcional: sueldoBase × (díasSeguro / 30)
+    baseSeguro = sueldoBase * (diasSeguro / DIAS_MES_BASE);
+    esProporcionado = true;
 
     descuentoSeguro = baseSeguro * tasaSeguro;
 
     const pct   = (tasaSeguro * 100).toFixed(2);
     const tipo  = tipoSeguro === 'afp' ? 'AFP' : 'ONP';
-    labelSeguro = esProporcionado
-      ? `${tipo} (${pct}%) — ${diasSeguro} día(s) de contrato`
-      : `${tipo} (${pct}%)`;
+    labelSeguro = `${tipo} (${pct}%) — ${diasSeguro} día(s) de contrato`;
   }
 
   const descuentosAdicionales = obtenerDescuentosAdicionales();
