@@ -94,7 +94,7 @@ npm test           # unit + golden + delegación + interfaz
 
 | Script | Qué hace | Dependencias |
 |---|---|---|
-| `npm run test:unit` | 55 pruebas con `node --test` | ninguna |
+| `npm run test:unit` | 56 pruebas con `node --test` | ninguna |
 | `npm run test:golden` | 16 escenarios contra `tests/fixtures/golden.json` | jsdom |
 | `npm run test:ui` | 38 comprobaciones de `data-action` y persistencia | jsdom |
 | `npm run test:design` | 38 pruebas de interfaz, cálculo, importación, impresión y accesibilidad | jsdom |
