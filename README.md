@@ -115,8 +115,9 @@ el navegador.
   inválidos. Los días Trabajados sin horario quedan pendientes; Libre y Feriado
   no requieren entrada ni salida.
 - El contrato que cubre todo el mes paga el sueldo base mensual completo,
-  aunque el calendario tenga 28, 29, 30 o 31 días. Los períodos parciales se
-  prorratean con divisor 30. Las faltas siguen su descuento por horas vigente.
+  aunque el calendario tenga 28, 29, 30 o 31 días. Para períodos parciales:
+  `base mensual − (base mensual ÷ 30 × días fuera del contrato)`. Las faltas
+  dentro del contrato mantienen su descuento por horas vigente.
 - Una boleta visible se marca como desactualizada al editar sus datos. Hay que
   regenerarla antes de imprimir. El aviso no altera los cálculos.
 - Importar valida el archivo completo antes de aplicarlo. Conserva horarios

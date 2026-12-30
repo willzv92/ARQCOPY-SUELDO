@@ -2,8 +2,7 @@
    CÁLCULO DE SUELDO — ARQ-COPY
    Reglas aplicadas:
      - Valor hora = sueldoBase ÷ 30 ÷ 8 (redondeo hacia abajo a 2 decimales)
-     - Mes calendario completo = sueldo base mensual íntegro
-     - Período parcial = (sueldoBase ÷ 30) × días de contrato
+     - Base del período = sueldoBase − (sueldoBase ÷ 30 × días fuera del contrato)
      - Faltas residuales se descuentan a valor de la hora (horasNoCubiertas × valorHora)
      - Extras se pagan ADICIONALMENTE (corte diario: 25 % primeras 2 h, 35 % el resto)
      - Las extras usadas para cubrir déficit NO se pagan
@@ -23,13 +22,12 @@ function calcularSueldo(horasEfectivas, horasRegla, totalExtras_25, totalExtras_
   // ── Días de contrato ──
   const diasEnContrato = Math.max(0, diaFinV - diaInicioV + 1);
 
-  // Un contrato que cubre todo el mes devenga la base mensual completa,
-  // independientemente de que el mes tenga 28, 29, 30 o 31 días.
-  // Los períodos parciales mantienen el prorrateo legal sobre divisor 30.
+  // Solo los días fuera del contrato reducen la base mensual.
+  // Las faltas dentro del contrato se descuentan por horasNoCubiertas abajo.
   const valorDia       = sueldoBase / DIAS_MES_BASE;
   const diasCalendario  = getDiasEnMes(st.mes, st.anio);
-  const mesCompleto     = diaInicioV === 1 && diaFinV === diasCalendario;
-  const sueldoBaseMax   = mesCompleto ? sueldoBase : valorDia * diasEnContrato;
+  const diasFueraContrato = Math.max(0, diasCalendario - diasEnContrato);
+  const sueldoBaseMax   = sueldoBase - (valorDia * diasFueraContrato);
   const descuentoFaltas   = horasNoCubiertas * valorHora;          // faltas residuales a valor de la hora
   const sueldoBasePagado  = sueldoBaseMax - descuentoFaltas;
 

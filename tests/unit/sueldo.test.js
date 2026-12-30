@@ -73,12 +73,19 @@ test('mes completo: falta reduce por horas, libre y feriado son pagados, base si
   assert.equal(r.bruto, 1230 - 8 * V);
 });
 
-test('período parcial conserva el prorrateo (18 días = 1230/30×18), incluso en mes de 31 días', () => {
+test('período parcial deduce del sueldo mensual los días fuera del contrato', () => {
   const { r } = sueldoConAsistencia({ mes: '0', anio: '2026', diaInicio: '3', diaFin: '20', seguro: 'ninguno' });
   assert.equal(r.diasEnContrato, 18);
-  assert.equal(r.sueldoBaseMax, (1230 / 30) * 18);
-  assert.equal(r.sueldoBaseMax, 738);
-  assert.equal(r.sueldoBasePagado, 738);
+  assert.equal(r.sueldoBaseMax, 1230 - (1230 / 30) * 13);
+  assert.equal(r.sueldoBaseMax, 697);
+  assert.equal(r.sueldoBasePagado, 697);
+});
+
+test('mismo contrato 5–20 deduce 15 días fuera en mes de 31 días', () => {
+  const { r } = sueldoConAsistencia({ mes: '0', anio: '2026', diaInicio: '5', diaFin: '20', seguro: 'ninguno' });
+  assert.equal(r.diasEnContrato, 16);
+  assert.equal(r.sueldoBaseMax, 1230 - (1230 / 30) * 15);
+  assert.equal(r.sueldoBaseMax, 615);
 });
 
 test('inicio día 5 → sueldo base = (1230/30) × 26 = 1066', () => {
@@ -316,11 +323,10 @@ test('sueldo base vacío (default) sigue usando el mínimo vigente 1230 → valo
   assert.equal(r.bruto, 1230);
 });
 
-test('mes de 28 días (febrero) → contrato días 5-28 = 24 días × (1230/30) = 984', () => {
+test('febrero de 28 días: contrato 5–28 descuenta los 4 días fuera = 1,066', () => {
   const { doc, app } = cargarApp({ mes: '1', anio: '2027', diaInicio: '5', diaFin: '28', seguro: 'ninguno' });
-  // contrato días 5-28 → 24 días; valor día = 41; sueldo = 41 × 24 = 984
   const r = app.calcularSueldo(192, 192, 0, 0, 0, 0, 0, 24);
-  const esperado = (1230 / 30) * 24; // 984
+  const esperado = 1230 - (1230 / 30) * 4;
   assert.equal(r.sueldoBaseMax, esperado);
-  assert.ok(Math.abs(r.sueldoBaseMax - 984) < 0.01, String(r.sueldoBaseMax));
+  assert.equal(r.sueldoBaseMax, 1066);
 });

@@ -74,12 +74,13 @@ function renderBoleta({ mes, anio, nombre, hoy, s, resumen, sueldoBase,
                         horasEfectivas, horasNoCubiertas, deficitBruto }) {
   const diasNoLibres = diasEnContrato - diasLibres;
 
-  // ── Sueldo base: (sueldoBase / 30) × días de contrato ──
+  // ── Sueldo base: mensual menos los días que quedan fuera del contrato ──
   const mesCompleto = diaInicioV === 1 && diasEnContrato === diasRealesMes;
   const labelSueldoBase = mesCompleto ? 'Sueldo base mensual' : 'Sueldo base proporcional';
+  const diasFueraContrato = Math.max(0, diasRealesMes - diasEnContrato);
   const detalleSueldoBase = mesCompleto
     ? `Sueldo mensual íntegro · ${textoDias(diasEnContrato)} calendario`
-    : `${fmtSol(sueldoBase)} ÷ 30 × ${textoDias(diasEnContrato)}`;
+    : `${fmtSol(sueldoBase)} − (${fmtSol(sueldoBase)} ÷ 30 × ${textoDias(diasFueraContrato)} fuera del contrato)`;
 
   const rowSueldoBase = `
     <div class="boleta-row">
@@ -287,7 +288,7 @@ function imprimirBoleta() {
   <meta charset="UTF-8"/>
   <title>Boleta Arq-Copy</title>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet"/>
-  <link rel="stylesheet" href="css/print.css?v=20261229-prioritarias-1"/>
+  <link rel="stylesheet" href="css/print.css?v=20261229-sueldo-mensual-1"/>
 </head>
 <body>${boletaHTML}</body>
 </html>`);
