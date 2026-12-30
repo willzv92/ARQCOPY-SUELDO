@@ -116,10 +116,13 @@ test('horario incompleto: alerta accesible, foco en el campo y boleta bloqueada'
   const entrada = d.getElementById('entrada_2'); entrada.value = ''; input(entrada); await tick();
   click(d.querySelector('[data-action="calcular"]'));
   assert.equal(entrada.getAttribute('aria-invalid'), 'true');
-  assert.equal(d.getElementById('bannerCamposPendientes').getAttribute('role'), 'alert');
-  assert.match(d.getElementById('bannerCamposPendientes').textContent, /Revisa el horario de los días: 2/);
+  assert.equal(d.getElementById('bannerValidacion').getAttribute('role'), 'alert');
+  assert.match(d.getElementById('bannerValidacion').textContent, /Completa la entrada del día 2/);
   assert.equal(d.activeElement.id, 'entrada_2');
   assert.equal(d.getElementById('boletaContainer').innerHTML, '');
+  entrada.value = '08:30'; input(entrada); await tick();
+  assert.equal(d.getElementById('bannerValidacion').hidden, true);
+  assert.notEqual(entrada.getAttribute('aria-invalid'), 'true');
 });
 
 test('libre y feriado mantienen los inputs bloqueados sin validación errónea', async t => {
@@ -196,6 +199,22 @@ test('un archivo inválido también retira el indicador de carga y notifica el e
   await completado; await tick();
   assert.equal(d.getElementById('cargaImportacion').hidden, true);
   assert.equal(d.getElementById('saveStatus').getAttribute('role'), 'status');
+});
+
+test('un error de lectura del navegador también retira la carga y mantiene el registro', async t => {
+  const { w, d, change } = crearApp(t);
+  w.generarDias();
+  d.getElementById('nombreEmpleado').value = 'Registro actual';
+  w.FileReader.prototype.readAsText = function () { this.dispatchEvent(new w.Event('error')); };
+  const archivo = new w.File(['contenido'], 'sin-acceso.json');
+  Object.defineProperty(d.getElementById('inputImportar'), 'files', { value: [archivo] });
+  const completado = esperarEstado(w, d, 'No se pudo leer el archivo.');
+  change(d.getElementById('inputImportar'));
+  await completado;
+  await new Promise(resolve => w.queueMicrotask(resolve));
+  assert.equal(d.getElementById('cargaImportacion').hidden, true);
+  assert.equal(d.getElementById('appShell').hasAttribute('aria-busy'), false);
+  assert.equal(d.getElementById('nombreEmpleado').value, 'Registro actual');
 });
 
 test('limpiar restaura navegación, estado vacío y tarjetas sin importes antiguos', async t => {
@@ -354,4 +373,182 @@ test('déficit bruto y faltas no compensadas se distinguen sin cambiar sus valor
   const descuento = [...d.querySelectorAll('.boleta-row')].find(el => el.textContent.includes('Faltas no compensadas'));
   assert.match(descuento.querySelector('.calculation-breakdown').textContent, /5\.00 h/);
   assert.ok(descuento.textContent.includes(w.fmtSol(5 * 5.12)));
+});
+
+test('cambiar de enero a febrero reconstruye las filas con las fechas nuevas', t => {
+  const { w, d } = crearApp(t);
+  d.getElementById('mes').value = '0';
+  assert.equal(w.generarDias(), true);
+  d.getElementById('entrada_1').value = '09:15';
+  d.getElementById('mes').value = '1';
+  assert.equal(w.generarDias(), true);
+  assert.equal(d.querySelectorAll('#tbodyDias tr').length, 28);
+  assert.equal(d.querySelector('#tbodyDias tr .day-name').textContent, 'Dom');
+  assert.equal(d.getElementById('entrada_1').value, '08:30');
+  assert.equal(d.getElementById('tbodyDias').dataset.periodo, '2026-02');
+});
+
+test('cancelar el cambio de mes conserva la tabla y los horarios del período actual', t => {
+  const { w, d } = crearApp(t);
+  w.generarDias();
+  d.getElementById('entrada_1').value = '09:15';
+  w.confirm = () => false;
+  d.getElementById('mes').value = '1';
+  assert.equal(w.generarDias(), false);
+  assert.equal(d.getElementById('tbodyDias').dataset.periodo, '2026-04');
+  assert.equal(d.querySelectorAll('#tbodyDias tr').length, 30);
+  assert.equal(d.getElementById('entrada_1').value, '09:15');
+});
+
+test('ampliar el contrato crea días y conserva la asistencia de las mismas fechas', t => {
+  const { w, d } = crearApp(t);
+  d.getElementById('diaInicio').value = '5'; d.getElementById('diaFin').value = '20';
+  w.generarDias();
+  d.getElementById('entrada_5').value = '09:15';
+  d.getElementById('diaInicio').value = '1'; d.getElementById('diaFin').value = '30';
+  assert.equal(w.generarDias(), true);
+  assert.equal(d.getElementById('entrada_1').value, '08:30');
+  assert.equal(d.getElementById('entrada_5').value, '09:15');
+  assert.ok(d.getElementById('entrada_30'));
+  assert.equal(w.obtenerDiasSinHorario().length, 0);
+});
+
+test('no calcula con un rango nuevo hasta regenerar la tabla', t => {
+  const { w, d } = crearApp(t);
+  w.generarDias();
+  d.getElementById('diaInicio').value = '5';
+  w.manejarCalcular();
+  assert.equal(d.querySelector('.boleta'), null);
+  assert.match(d.getElementById('bannerValidacion').textContent, /Genera la asistencia/);
+});
+
+test('importar conserva horarios vacíos y deja el registro pendiente', async t => {
+  const { w, d } = crearApp(t);
+  const avance = { nombre: 'Pendiente', mes: 3, anio: 2026, seguro: 'onp', diaInicio: 1, diaFin: 1,
+    dias: [{ dia: 1, estado: 'trabajado', entrada: '', salida: '', almuerzo: '30' }], descuentos: [] };
+  const terminada = esperarEstado(w, d, 'Avance importado.');
+  w.importarAvance({ target: { files: [new w.File([JSON.stringify(avance)], 'pendiente.json')], value: 'pendiente.json' } });
+  await terminada;
+  assert.equal(d.getElementById('entrada_1').value, '');
+  assert.equal(d.getElementById('salida_1').value, '');
+  assert.equal(d.querySelector('.boleta'), null);
+  assert.match(d.getElementById('bannerValidacion').textContent, /entrada del día 1/);
+  assert.equal(w.obtenerDiasSinHorario()[0], 1);
+});
+
+test('exportar un avance pendiente conserva entrada y salida vacías y omite su cálculo', async t => {
+  const { w, d } = crearApp(t);
+  w.generarDias();
+  w.HTMLAnchorElement.prototype.click = () => {};
+  d.getElementById('entrada_1').value = '';
+  const terminado = new Promise((resolve, reject) => {
+    w.URL.createObjectURL = blob => { resolve(blob); return 'blob:pendiente'; };
+    w.URL.revokeObjectURL = () => {};
+    const timeout = w.setTimeout(() => reject(new Error('No se exportó el avance')), 1000);
+    d.querySelector('[data-action="exportar"]').click = () => { w.clearTimeout(timeout); w.exportarAvance(); };
+  });
+  d.querySelector('[data-action="exportar"]').click();
+  const blob = await terminado;
+  const contenido = await new Promise((resolve, reject) => {
+    const reader = new w.FileReader();
+    reader.onload = () => resolve(reader.result);
+    reader.onerror = reject;
+    reader.readAsText(blob);
+  });
+  const avance = JSON.parse(contenido);
+  assert.equal(avance.dias.find(dia => dia.dia === 1).entrada, '');
+  assert.equal(avance.dias.find(dia => dia.dia === 1).salida, '17:00');
+  assert.equal(avance.calculo, null);
+});
+
+test('el JSON inválido no modifica los datos ni la boleta que ya están en pantalla', async t => {
+  const { w, d } = crearApp(t);
+  w.generarDias();
+  d.getElementById('nombreEmpleado').value = 'Registro vigente';
+  d.getElementById('entrada_1').value = '09:15';
+  w.agregarDescuento(); d.getElementById('descConcepto_1').value = 'Adelanto'; d.getElementById('descMonto_1').value = '50';
+  w.manejarCalcular();
+  const neto = d.querySelector('.boleta-total .value').textContent;
+  const invalido = { nombre: 'No aplicar', mes: 3, anio: 2026, diaInicio: 1, diaFin: 30, dias: 'incorrecto' };
+  const terminada = esperarEstado(w, d, 'Avance no válido:');
+  w.importarAvance({ target: { files: [new w.File([JSON.stringify(invalido)], 'estructura.json')], value: 'estructura.json' } });
+  await terminada;
+  assert.equal(d.getElementById('nombreEmpleado').value, 'Registro vigente');
+  assert.equal(d.getElementById('entrada_1').value, '09:15');
+  assert.equal(d.getElementById('descConcepto_1').value, 'Adelanto');
+  assert.equal(d.querySelector('.boleta-total .value').textContent, neto);
+  assert.equal(d.getElementById('avisoBoletaDesactualizada').hidden, true);
+});
+
+test('si la aplicación de un avance falla, revierte cabecera y registros', t => {
+  const { w, d } = crearApp(t);
+  w.generarDias(); d.getElementById('nombreEmpleado').value = 'Original';
+  d.getElementById('entrada_1').value = '09:15';
+  d.getElementById('sueldoBase').value = '-100';
+  w.manejarCalcular();
+  const avisoAnterior = d.getElementById('bannerValidacion').textContent;
+  assert.equal(d.getElementById('sueldoBase').getAttribute('aria-invalid'), 'true');
+  const valido = w.validarAvance({ nombre: 'Nuevo', mes: 1, anio: 2027, seguro: 'onp', diaInicio: 1, diaFin: 2,
+    dias: [{ dia: 1, estado: 'trabajado', entrada: '08:30', salida: '17:00', almuerzo: '30' }], descuentos: [] });
+  const generar = w.generarDias;
+  w.generarDias = () => false;
+  assert.throws(() => w.aplicarAvanceValidado(valido), /No se pudo crear/);
+  w.generarDias = generar;
+  assert.equal(d.getElementById('nombreEmpleado').value, 'Original');
+  assert.equal(d.getElementById('entrada_1').value, '09:15');
+  assert.equal(d.getElementById('sueldoBase').getAttribute('aria-invalid'), 'true');
+  assert.equal(d.getElementById('bannerValidacion').textContent, avisoAnterior);
+  assert.equal(d.getElementById('tbodyDias').dataset.periodo, '2026-04');
+});
+
+test('editar datos invalida la boleta y bloquea impresión hasta regenerarla', t => {
+  const { w, d, input, click } = crearApp(t);
+  w.generarDias(); w.manejarCalcular();
+  const anterior = d.querySelector('.boleta-total .value').textContent;
+  d.getElementById('sueldoBase').value = '1500'; input(d.getElementById('sueldoBase'));
+  assert.equal(d.getElementById('avisoBoletaDesactualizada').hidden, false);
+  const imprimir = d.querySelector('[data-action="imprimir"]');
+  assert.equal(imprimir.disabled, true);
+  click(imprimir);
+  assert.equal(d.getElementById('iframePrint'), null);
+  click(d.querySelector('[data-action="calcular"]'));
+  assert.equal(d.getElementById('avisoBoletaDesactualizada').hidden, true);
+  assert.notEqual(d.querySelector('.boleta-total .value').textContent, anterior);
+  d.getElementById('entrada_1').value = '09:00'; input(d.getElementById('entrada_1'));
+  assert.equal(d.getElementById('avisoBoletaDesactualizada').hidden, false);
+});
+
+test('valida sueldo, rango y almuerzo; acepta cero minutos', t => {
+  const { w, d, click } = crearApp(t);
+  d.getElementById('sueldoBase').value = '-100';
+  click(d.querySelector('[data-action="generar-dias"]'));
+  assert.match(d.getElementById('bannerValidacion').textContent, /sueldo base positivo/);
+  assert.equal(d.querySelectorAll('#tbodyDias tr').length, 0);
+  d.getElementById('sueldoBase').value = '';
+  d.getElementById('almuerzoDefecto').value = '0';
+  assert.equal(w.generarDias(), true);
+  assert.equal(w.readState().almuerzoDefecto, 0);
+  d.getElementById('almuerzo_1').value = '-60';
+  w.manejarCalcular();
+  assert.match(d.getElementById('bannerValidacion').textContent, /entre 0 y 240 minutos/);
+  d.getElementById('almuerzo_1').value = '0';
+  d.getElementById('diaInicio').value = '20'; d.getElementById('diaFin').value = '10';
+  w.manejarCalcular();
+  assert.match(d.getElementById('bannerValidacion').textContent, /igual o posterior/);
+  assert.equal(d.querySelector('.boleta'), null);
+});
+
+test('nombres y conceptos se renderizan como texto, no como HTML ejecutable', t => {
+  const { w, d } = crearApp(t);
+  d.getElementById('nombreEmpleado').value = '<img src=x onerror=alert(1)>';
+  w.generarDias(); w.agregarDescuento();
+  d.getElementById('descConcepto_1').value = '<img src=x onerror=alert(2)>';
+  d.getElementById('descMonto_1').value = '10';
+  w.manejarCalcular();
+  assert.equal(d.querySelector('.boleta-empleado h3 img'), null);
+  const concepto = [...d.querySelectorAll('.boleta-row')].find(row => row.textContent.includes('<img'));
+  assert.ok(concepto);
+  assert.equal(concepto.querySelector('.label img'), null);
+  assert.match(d.querySelector('.boleta-empleado h3').textContent, /<img/);
+  assert.match(concepto.querySelector('.label').textContent, /<img/);
 });

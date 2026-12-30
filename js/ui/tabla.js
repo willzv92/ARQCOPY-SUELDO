@@ -5,6 +5,20 @@
 
 'use strict';
 
+// Solo conserva filas del período abierto al reducir/ampliar el contrato.
+// No es guardado automático ni almacenamiento de otros meses.
+const registrosPeriodo = new Map();
+
+function reiniciarRegistrosPeriodo() {
+  registrosPeriodo.clear();
+  const tbody = document.getElementById('tbodyDias');
+  if (tbody) {
+    delete tbody.dataset.periodo;
+    delete tbody.dataset.inicio;
+    delete tbody.dataset.fin;
+  }
+}
+
 /* ============================================================
    GENERAR FILAS DE LA TABLA
    Crea las filas que faltan sin borrar los valores ya ingresados
@@ -12,9 +26,43 @@
    de contrato (días fuera de rango se bloquean).
    ============================================================ */
 function generarDias() {
-  const { mes, anio, diaInicio, diaFin, almuerzoDefecto, entradaDefecto, salidaDefecto } = readState();
+  const st = readState();
+  const errores = erroresCabecera(st);
+  mostrarErroresFormulario(errores);
+  if (errores.length) { document.getElementById(errores[0].campo)?.focus(); return false; }
+  const { mes, anio, diaInicio, diaFin, almuerzoDefecto, entradaDefecto, salidaDefecto } = st;
   const total = getDiasEnMes(mes, anio);
   const diasFin = diaFin || total;
+  const tbody = document.getElementById('tbodyDias');
+  const periodo = clavePeriodo(st);
+  const cambiaPeriodo = tbody.children.length > 0 && tbody.dataset.periodo !== periodo;
+  if (cambiaPeriodo && !confirm('Cambiar de período reiniciará la asistencia y los descuentos. Exporta el registro actual para conservarlo. ¿Continuar?')) return false;
+  if (tbody.dataset.periodo === periodo) {
+    document.querySelectorAll('#tbodyDias tr[data-dia]').forEach(tr => {
+      const d = Number(tr.dataset.dia);
+      const entrada = document.getElementById(`entrada_${d}`);
+      if (entrada) registrosPeriodo.set(fechaDeDia(st, d), {
+        estado: document.getElementById(`estado_${d}`).value,
+        entrada: entrada.value,
+        salida: document.getElementById(`salida_${d}`).value,
+        almuerzo: document.getElementById(`almuerzo_${d}`).value,
+      });
+    });
+  } else {
+    registrosPeriodo.clear();
+  }
+  if (cambiaPeriodo) {
+    document.getElementById('listaDescuentos').innerHTML = '';
+    descuentoIdCounter = 0;
+    document.getElementById('descuentoTotalRow').style.display = 'none';
+    document.getElementById('descuentoTotalVal').textContent = fmtSol(0);
+    document.getElementById('boletaContainer').innerHTML = '';
+    firmaBoletaGenerada = null;
+  }
+  tbody.innerHTML = '';
+  tbody.dataset.periodo = periodo;
+  tbody.dataset.inicio = diaInicio;
+  tbody.dataset.fin = diasFin;
 
   // Mostrar secciones
   document.getElementById('stepAsistencia').style.display  = 'block';
@@ -26,17 +74,8 @@ function generarDias() {
   document.getElementById('labelPeriodo').textContent =
     `${MESES[mes]} ${anio} · días ${diaInicio}–${diasFin}`;
 
-  // Construir filas de la tabla — solo crear las que no existen
-  const tbody = document.getElementById('tbodyDias');
-  const filasExistentes = {};
-  document.querySelectorAll('#tbodyDias tr[data-dia]').forEach(tr => {
-    filasExistentes[tr.dataset.dia] = tr;
-  });
-
+  // Cada fila pertenece a una fecha completa, nunca solo al número de día.
   for (let d = 1; d <= total; d++) {
-    // Si la fila ya existe, no la tocamos (preservar valores del usuario)
-    if (filasExistentes[d]) continue;
-
     const fecha       = new Date(anio, mes, d);
     const diaSem      = fecha.getDay();
     const esFinde     = diaSem === 0 || diaSem === 6;
@@ -45,6 +84,7 @@ function generarDias() {
 
     const tr = document.createElement('tr');
     tr.dataset.dia       = d;
+    tr.dataset.fecha     = fechaDeDia(st, d);
     tr.dataset.finde     = esFinde;
     tr.dataset.noLaboro  = noLaborado;
     if (esFinde)    tr.classList.add('weekend');
@@ -110,28 +150,25 @@ function generarDias() {
       `;
     }
     tbody.appendChild(tr);
-  }
-
-  // Aplicar clases de no-laborado a filas existentes si el rango cambió
-  document.querySelectorAll('#tbodyDias tr[data-dia]').forEach(tr => {
-    const d = parseInt(tr.dataset.dia);
-    const noLaborado = d < diaInicio || d > diasFin;
-    if (noLaborado) {
-      tr.classList.add('no-laborado');
-    } else {
-      tr.classList.remove('no-laborado');
+    const registro = registrosPeriodo.get(tr.dataset.fecha);
+    if (!noLaborado && registro) {
+      document.getElementById(`estado_${d}`).value = registro.estado;
+      document.getElementById(`entrada_${d}`).value = registro.entrada;
+      document.getElementById(`salida_${d}`).value = registro.salida;
+      document.getElementById(`almuerzo_${d}`).value = registro.almuerzo;
     }
-  });
+  }
 
   // Calcular filas laborables que tengan valores por defecto vacíos
   for (let d = diaInicio; d <= diasFin; d++) {
-    calcularFila(d);
+    onEstadoChange(d, false);
   }
 
   const acum = acumularAsistencia();
   actualizarTotalesTabla(acum);
   actualizarStats(acum);
   document.getElementById('stepAsistencia').scrollIntoView({ behavior: 'smooth' });
+  return true;
 }
 
 /* ============================================================
@@ -151,7 +188,7 @@ function calcularFila(dia) {
 
   // Limpiar clases de error previas
   fila.classList.remove('fila-error');
-  [entrada, salida, almuerzo].forEach(() => {}); // placeholder
+  ['entrada', 'salida', 'almuerzo'].forEach(campo => document.getElementById(`${campo}_${dia}`)?.classList.remove('input-error'));
 
   // ── Estados sin inputs ──
   if (estadoSel === ESTADO_LIBRE) {
@@ -186,11 +223,13 @@ function calcularFila(dia) {
   // ── Estado TRABAJADO ──
   // Validar que tenga entrada y salida
   let tieneError = false;
-  if (!entrada || !salida || entrada >= salida) {
+  const erroresFila = erroresRegistroDia({ estado: estadoSel, entrada, salida, almuerzo: document.getElementById(`almuerzo_${dia}`)?.value ?? '' }, dia);
+  if (!entrada || !salida || entrada >= salida || erroresFila.length) {
     tieneError = true;
     fila.classList.add('fila-error');
     if (!entrada) document.getElementById(`entrada_${dia}`)?.classList.add('input-error');
     if (!salida || entrada >= salida) document.getElementById(`salida_${dia}`)?.classList.add('input-error');
+    erroresFila.forEach(({ campo }) => document.getElementById(campo)?.classList.add('input-error'));
   } else {
     fila.classList.remove('fila-error', 'fila-libre', 'fila-feriado');
     document.getElementById(`entrada_${dia}`)?.classList.remove('input-error');
@@ -268,6 +307,12 @@ function actualizarTotalesTabla(acum) {
 function actualizarStats(acum) {
   const statsGrid = document.getElementById('statsGrid');
   if (!statsGrid) return;
+  if (obtenerErroresFormulario().length) {
+    statsGrid.innerHTML = '';
+    actualizarResumenFinanciero(null);
+    actualizarEstadoBoleta();
+    return;
+  }
 
   const a = acum || acumularAsistencia();
   actualizarTotalesTabla(a);
@@ -297,6 +342,7 @@ function actualizarStats(acum) {
     msgSinHorario ? tarjetaEstadistica('Horario pendiente', msgSinHorario, 'stat-card--warning stat-card--pending') : '',
   ].join('');
   actualizarResumenFinanciero(document.querySelectorAll('#tbodyDias tr[data-dia]').length ? s : null);
+  actualizarEstadoBoleta();
 }
 
 /* Se llama desde oninput de cualquier campo de la tabla o cambio de estado */
@@ -304,7 +350,7 @@ function onCampoChange(dia) {
   calcularFila(dia);
 }
 
-function onEstadoChange(dia) {
+function onEstadoChange(dia, completarHorario = true) {
   const estadoSel = document.getElementById(`estado_${dia}`)?.value || ESTADO_TRABAJADO;
   const entEl = document.getElementById(`entrada_${dia}`);
   const salEl = document.getElementById(`salida_${dia}`);
@@ -312,27 +358,27 @@ function onEstadoChange(dia) {
   const fila = document.querySelector(`#tbodyDias tr[data-dia="${dia}"]`);
 
   if (estadoSel === ESTADO_LIBRE) {
-    if (entEl) { entEl.value = ''; entEl.disabled = true; }
-    if (salEl) { salEl.value = ''; salEl.disabled = true; }
-    if (almEl) { almEl.value = '0'; almEl.disabled = true; }
+    if (entEl) { if (completarHorario) entEl.value = ''; entEl.disabled = true; }
+    if (salEl) { if (completarHorario) salEl.value = ''; salEl.disabled = true; }
+    if (almEl) { if (completarHorario) almEl.value = '0'; almEl.disabled = true; }
     fila?.classList.remove('fila-error', 'fila-feriado');
     fila?.classList.add('fila-libre');
   } else if (estadoSel === ESTADO_FERIADO) {
-    if (entEl) { entEl.value = ''; entEl.disabled = true; }
-    if (salEl) { salEl.value = ''; salEl.disabled = true; }
-    if (almEl) { almEl.value = '0'; almEl.disabled = true; }
+    if (entEl) { if (completarHorario) entEl.value = ''; entEl.disabled = true; }
+    if (salEl) { if (completarHorario) salEl.value = ''; salEl.disabled = true; }
+    if (almEl) { if (completarHorario) almEl.value = '0'; almEl.disabled = true; }
     fila?.classList.remove('fila-error', 'fila-libre');
     fila?.classList.add('fila-feriado');
   } else if (estadoSel === ESTADO_FALTA) {
-    if (entEl) { entEl.value = ''; entEl.disabled = true; }
-    if (salEl) { salEl.value = ''; salEl.disabled = true; }
-    if (almEl) { almEl.value = '0'; almEl.disabled = true; }
+    if (entEl) { if (completarHorario) entEl.value = ''; entEl.disabled = true; }
+    if (salEl) { if (completarHorario) salEl.value = ''; salEl.disabled = true; }
+    if (almEl) { if (completarHorario) almEl.value = '0'; almEl.disabled = true; }
     fila?.classList.remove('fila-error', 'fila-libre', 'fila-feriado');
   } else {
     fila?.classList.remove('fila-error', 'fila-libre', 'fila-feriado');
-    if (entEl) { entEl.disabled = false; if (!entEl.value) entEl.value = readState().entradaDefecto; }
-    if (salEl) { salEl.disabled = false; if (!salEl.value) salEl.value = readState().salidaDefecto; }
-    if (almEl) { almEl.disabled = false; if (!almEl.value) almEl.value = readState().almuerzoDefecto; }
+    if (entEl) { entEl.disabled = false; if (completarHorario && !entEl.value) entEl.value = readState().entradaDefecto; }
+    if (salEl) { salEl.disabled = false; if (completarHorario && !salEl.value) salEl.value = readState().salidaDefecto; }
+    if (almEl) { almEl.disabled = false; if (completarHorario && !almEl.value) almEl.value = readState().almuerzoDefecto; }
   }
   calcularFila(dia);
   actualizarStats();

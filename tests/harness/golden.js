@@ -110,11 +110,14 @@ function aplicarPatron(w, def, fn) {
     if (!ent) continue; // fila "No laboró"
     const sal = w.document.getElementById('salida_' + d);
     const alm = w.document.getElementById('almuerzo_' + d);
+    const est = w.document.getElementById('estado_' + d);
     const spec = fn(d, diaSemana(def.mes, def.anio, d));
     if (!spec) {
-      ent.value = '';
-      sal.value = '';
-      alm.value = '0';
+      // Los escenarios sin horario son faltas explícitas; una jornada Trabajada
+      // incompleta ahora requiere corrección y no permite generar la boleta.
+      if (est) est.value = 'falta';
+      w.onEstadoChange(d);
+      continue;
     } else {
       ent.value = spec[0];
       sal.value = spec[1];
@@ -509,6 +512,7 @@ function main() {
     // por el mero hecho de regenerar las capturas visuales.
     const anterior = JSON.parse(fs.readFileSync(FIXTURES, 'utf8'));
     const camposProtegidos = ['config', 'totals', 'sueldo', 'resumen', 'filas'];
+    if (mode === '--capture-copy') camposProtegidos.splice(camposProtegidos.indexOf('filas'), 1);
     if (mode === '--capture-ui') camposProtegidos.push('textos');
     const idsAnteriores = Object.keys(anterior.escenarios).sort();
     const idsActuales = Object.keys(datos.escenarios).sort();
@@ -517,7 +521,18 @@ function main() {
     }
     for (const id of idsAnteriores) {
       for (const campo of camposProtegidos) {
-        if (JSON.stringify(anterior.escenarios[id][campo]) !== JSON.stringify(datos.escenarios[id][campo])) {
+        const previoOriginal = anterior.escenarios[id][campo];
+        const actualOriginal = datos.escenarios[id][campo];
+        let previo = previoOriginal;
+        let actual = actualOriginal;
+        if (campo === 'totals' && previo && actual) {
+          // Al representar un día sin marcaje como Falta explícita,
+          // deja de contar como un horario Trabajado pendiente; sus
+          // horas, déficits y resultados económicos permanecen protegidos.
+          previo = { ...previo, diasSinHorario: undefined };
+          actual = { ...actual, diasSinHorario: undefined };
+        }
+        if (JSON.stringify(previo) !== JSON.stringify(actual)) {
           throw new Error(`Captura UI bloqueada: cambió ${id}.${campo}. Revisa los resultados antes de continuar.`);
         }
       }

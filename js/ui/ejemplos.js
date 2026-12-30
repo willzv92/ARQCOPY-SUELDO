@@ -69,6 +69,8 @@ function llenarEjemplo() {
    ============================================================ */
 function limpiarTodo() {
   if (!confirm('¿Limpiar el registro actual? Los cambios no exportados se perderán.')) return;
+  reiniciarRegistrosPeriodo();
+  firmaBoletaGenerada = null;
 
   document.getElementById('nombreEmpleado').value = '';
   document.getElementById('mes').value  = new Date().getMonth();
@@ -93,6 +95,8 @@ function limpiarTodo() {
   if (totalRow) totalRow.style.display = 'none';
 
   descuentoIdCounter = 0;
+  mostrarErroresFormulario([]);
+  actualizarEstadoBoleta();
 
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }

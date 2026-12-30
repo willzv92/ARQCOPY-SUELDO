@@ -111,6 +111,7 @@ seguro.value = 'onp'; change(seguro);
 di.value = '5'; input(di);
 const df = d.getElementById('diaFin');
 df.value = '20'; input(df);
+w.generarDias(); // Aplicar el nuevo rango antes de verificar sus cálculos.
 ok('inicio y finalización actualizan el seguro sin otro campo de fechas',
    /días 5–20/.test(d.getElementById('seguroInfoText').textContent)
    && /16\/30 días/.test(d.getElementById('seguroInfoText').textContent));
@@ -136,6 +137,7 @@ for (const dia of [6, 7, 8]) {
 di.value = '1'; input(di);
 df.value = ''; input(df);
 seguro.value = 'afp'; change(seguro);
+w.generarDias();
 
 /* ── 5. Descuentos ── */
 click(d.querySelector('[data-action="agregar-descuento"]'));
@@ -164,6 +166,31 @@ ok('click limpiar → tabla vacía', d.querySelectorAll('#tbodyDias tr').length 
 /* ── 10. Exportar / importar (solo que estén cableados, sin errores) ── */
 click(d.querySelector('[data-action="exportar"]'));
 ok('click exportar → no lanza', true);
+
+/* ── Regresión: re-generar fecha, preservar asistencia del período y validar cabecera ── */
+const diRegresion = d.getElementById('diaInicio');
+const dfRegresion = d.getElementById('diaFin');
+diRegresion.value = '5'; input(diRegresion);
+dfRegresion.value = '20'; input(dfRegresion);
+click(d.querySelector('[data-action="generar-dias"]'));
+d.getElementById('entrada_5').value = '09:15';
+diRegresion.value = '1'; input(diRegresion);
+dfRegresion.value = '30'; input(dfRegresion);
+click(d.querySelector('[data-action="generar-dias"]'));
+ok('ampliar contrato crea días nuevos y conserva el horario de las mismas fechas',
+   !!d.getElementById('entrada_1') && !!d.getElementById('entrada_30')
+   && d.getElementById('entrada_5').value === '09:15'
+   && w.obtenerDiasSinHorario().length === 0);
+
+d.getElementById('mes').value = '1';
+ok('cambiar mes sin regenerar bloquea cálculo por período desactualizado',
+   w.obtenerErroresFormulario()[0]?.campo === 'diaFin'
+   && /no pertenece al mes seleccionado/.test(w.obtenerErroresFormulario()[0]?.mensaje), w.obtenerErroresFormulario());
+d.getElementById('mes').value = '3';
+click(d.querySelector('[data-action="generar-dias"]'));
+ok('regenerar período restaurado habilita días y cálculos',
+   d.getElementById('tbodyDias').dataset.periodo === '2026-04'
+   && w.obtenerErroresFormulario().length === 0);
 
 /* ── Cobertura: ningún on* en línea en el HTML ni en el JS generado ── */
 const htmlFuente = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');

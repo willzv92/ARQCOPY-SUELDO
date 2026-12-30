@@ -48,13 +48,20 @@ function delegar(tipo, ev) {
 ['click', 'input', 'change'].forEach(tipo => {
   document.addEventListener(tipo, (ev) => delegar(tipo, ev));
 });
+['input', 'change'].forEach(tipo => document.addEventListener(tipo, actualizarEstadoBoleta));
+['input', 'change'].forEach(tipo => document.addEventListener(tipo, () => {
+  const banner = document.getElementById('bannerValidacion');
+  if (banner && !banner.hidden) mostrarErroresFormulario(obtenerErroresFormulario());
+}));
 
 /* ============================================================
    VALIDACIÓN DE HORARIOS PENDIENTES
    Devuelve la lista de días marcados "Trabajado" sin horario completo.
    ============================================================ */
 function obtenerDiasSinHorario() {
-  const { diaInicio, diaFin } = readState();
+  const st = readState();
+  if (erroresCabecera(st).length) return [];
+  const { diaInicio, diaFin } = st;
   const total = getDiasEnMes(readState().mes, readState().anio);
   const diasFin = diaFin || total;
   const faltantes = [];
@@ -69,48 +76,16 @@ function obtenerDiasSinHorario() {
   return faltantes;
 }
 
-/* Muestra u oculta el banner de error de campos pendientes */
-function actualizarBannerCamposPendientes() {
-  const faltantes = obtenerDiasSinHorario();
-  let banner = document.getElementById('bannerCamposPendientes');
-  if (faltantes.length > 0) {
-    if (!banner) {
-      banner = document.createElement('div');
-      banner.id = 'bannerCamposPendientes';
-      banner.className = 'seguro-info';
-      banner.style.background = 'var(--danger-bg)';
-      banner.style.borderColor = 'var(--danger)';
-      banner.style.color = 'var(--danger)';
-      const btnCalcular = document.querySelector('[data-action="calcular"]');
-      btnCalcular?.parentNode?.insertBefore(banner, btnCalcular.parentNode.firstChild);
-    }
-    banner.innerHTML = `
-      ${iconoUI('alerta')}
-      <span>Revisa el horario de los días: ${faltantes.join(', ')}.</span>
-    `;
-    banner.style.display = 'flex';
-  } else if (banner) {
-    banner.style.display = 'none';
-  }
-  return faltantes;
-}
-
 /* Manejador del botón Calcular: bloquea si hay campos vacíos */
 function manejarCalcular() {
-  const faltantes = actualizarBannerCamposPendientes();
-  if (faltantes.length > 0) {
-    // Mostrar mensaje de error y enfocar el primer campo faltante
-    const primerDia = faltantes[0];
-    const entEl = document.getElementById(`entrada_${primerDia}`);
-    const salEl = document.getElementById(`salida_${primerDia}`);
-    const target = (!entEl?.value || !salEl?.value || entEl.value >= salEl.value) ? (entEl || salEl) : null;
-    target?.focus?.();
-    return; // no generar boleta
+  const errores = obtenerErroresFormulario();
+  mostrarErroresFormulario(errores);
+  if (errores.length) {
+    document.getElementById(errores[0].campo)?.focus();
+    actualizarEstadoBoleta();
+    return false;
   }
-  // Ocultar banner si estaba visible y continuar con el cálculo
-  const banner = document.getElementById('bannerCamposPendientes');
-  if (banner) banner.style.display = 'none';
-  calcularYMostrar();
+  return calcularYMostrar();
 }
 
 /* ============================================================

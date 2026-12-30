@@ -1,9 +1,38 @@
 'use strict';
 
+let firmaBoletaGenerada = null;
+
+function obtenerFirmaBoleta() {
+  const ids = ['nombreEmpleado', 'mes', 'anio', 'seguro', 'sueldoBase', 'diaInicio', 'diaFin', 'almuerzoDefecto', 'entradaDefecto', 'salidaDefecto'];
+  const campos = ids.map(id => document.getElementById(id)?.value ?? '');
+  const dias = [...document.querySelectorAll('#tbodyDias tr[data-dia]')].map(tr => {
+    const d = tr.dataset.dia;
+    return [tr.dataset.fecha, d, ...['estado', 'entrada', 'salida', 'almuerzo'].map(campo => document.getElementById(`${campo}_${d}`)?.value ?? '')];
+  });
+  const descuentos = [...document.querySelectorAll('.descuento-item')].map(item => {
+    const id = item.id.replace('descItem_', '');
+    return [document.getElementById(`descConcepto_${id}`)?.value ?? '', document.getElementById(`descMonto_${id}`)?.value ?? ''];
+  });
+  return JSON.stringify({ campos, periodo: document.getElementById('tbodyDias')?.dataset.periodo, dias, descuentos });
+}
+
+function actualizarEstadoBoleta() {
+  const boleta = document.querySelector('#boletaContainer .boleta');
+  const aviso = document.getElementById('avisoBoletaDesactualizada');
+  if (!boleta) { if (aviso) aviso.hidden = true; return; }
+  const desactualizada = firmaBoletaGenerada !== obtenerFirmaBoleta()
+    || obtenerErroresFormulario().length > 0 || obtenerDiasSinHorario().length > 0;
+  if (aviso) aviso.hidden = !desactualizada;
+  const boton = boleta.querySelector('[data-action="imprimir"]');
+  if (boton) { boton.disabled = desactualizada; boton.setAttribute('aria-disabled', String(desactualizada)); }
+}
+
 /* ============================================================
    GENERAR BOLETA
    ============================================================ */
 function calcularYMostrar() {
+  const errores = obtenerErroresFormulario();
+  if (errores.length) { mostrarErroresFormulario(errores); actualizarEstadoBoleta(); return false; }
   const { nombre: nombreRaw, mes, anio, diaInicio: diaInicioV, sueldoBase } = readState();
   const nombre = nombreRaw || 'Empleado sin nombre';
 
@@ -28,8 +57,11 @@ function calcularYMostrar() {
   });
 
   document.getElementById('boletaContainer').innerHTML = html;
+  firmaBoletaGenerada = obtenerFirmaBoleta();
+  actualizarEstadoBoleta();
 
   document.getElementById('boletaContainer').scrollIntoView({ behavior: 'smooth' });
+  return true;
 }
 
 /* ============================================================
@@ -101,7 +133,7 @@ function renderBoleta({ mes, anio, nombre, hoy, s, resumen, sueldoBase,
   s.descuentosAdicionales.forEach(d => {
     rowsDescAdicional += `
       <div class="boleta-row">
-        <span class="label">${d.concepto}</span>
+        <span class="label">${escaparHTML(d.concepto)}</span>
         <span class="value desc">- ${fmtSol(d.monto)}</span>
       </div>`;
   });
@@ -157,7 +189,7 @@ function renderBoleta({ mes, anio, nombre, hoy, s, resumen, sueldoBase,
       </div>
 
       <div class="boleta-empleado">
-        <h3>${nombre}</h3>
+        <h3>${escaparHTML(nombre)}</h3>
         <dl class="boleta-meta">
           <div><dt>Régimen</dt><dd>${etiquetaRegimen(s)}</dd></div>
           <div><dt>Contrato</dt><dd data-meta="contrato">${diasEnContrato} de ${diasRealesMes} días${diaInicioV > 1 ? ` · inicio ${diaInicioV}` : ''}</dd></div>
@@ -220,6 +252,12 @@ function renderBoleta({ mes, anio, nombre, hoy, s, resumen, sueldoBase,
 function imprimirBoleta() {
   const boletaEl = document.querySelector('#boletaContainer .boleta');
   if (!boletaEl) { alert('Genera la boleta antes de imprimir.'); return; }
+  actualizarEstadoBoleta();
+  if (firmaBoletaGenerada !== obtenerFirmaBoleta() || obtenerErroresFormulario().length || obtenerDiasSinHorario().length) {
+    mostrarStatus('Datos modificados o pendientes. Genera una boleta válida antes de imprimir.', true);
+    return false;
+  }
+  const firmaImpresion = firmaBoletaGenerada;
 
   // Clonar la boleta y quitar el botón de imprimir
   const clone = boletaEl.cloneNode(true);
@@ -247,24 +285,29 @@ function imprimirBoleta() {
   <meta charset="UTF-8"/>
   <title>Boleta Arq-Copy</title>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet"/>
-  <link rel="stylesheet" href="css/print.css?v=20261229-textos-1"/>
+  <link rel="stylesheet" href="css/print.css?v=20261229-prioritarias-1"/>
 </head>
 <body>${boletaHTML}</body>
 </html>`);
   doc.close();
 
   // Esperar a que las fuentes carguen, luego imprimir
+  const imprimirSiVigente = () => {
+    if (firmaImpresion !== firmaBoletaGenerada || firmaImpresion !== obtenerFirmaBoleta()) {
+      actualizarEstadoBoleta();
+      mostrarStatus('Los datos cambiaron durante la preparación. Genera la boleta de nuevo.', true);
+      return;
+    }
+    iframe.contentWindow.focus();
+    iframe.contentWindow.print();
+  };
   iframe.onload = function () {
     const iwin = iframe.contentWindow;
     if (iwin.document.fonts && iwin.document.fonts.ready) {
-      iwin.document.fonts.ready.then(function () {
-        iwin.focus();
-        iwin.print();
-      });
+      iwin.document.fonts.ready.then(imprimirSiVigente);
     } else {
       setTimeout(function () {
-        iwin.focus();
-        iwin.print();
+        imprimirSiVigente();
       }, 600);
     }
   };

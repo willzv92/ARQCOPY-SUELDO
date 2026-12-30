@@ -39,6 +39,7 @@ js/
   constants.js           constantes legales y tablas
   lib/fechas.js          getDiasEnMes, getDiasHabiles, esFinDeSemana
   lib/formato.js         fmtSol, fmtHrs, fmtResumenHoras
+  lib/validacion.js      validación de formularios y avances importados
   core/asistencia.js     barrido único de la tabla, totales y resumen
   core/sueldo.js         cálculo de sueldo (Reglas 1-3)
   ui/form.js             cabecera del formulario (Paso 1)
@@ -88,15 +89,15 @@ mismo barrido único, así que no pueden divergir entre sí.
 
 ```bash
 npm install        # solo la primera vez (jsdom, para las pruebas de UI)
-npm test           # unit + golden + delegación
+npm test           # unit + golden + delegación + interfaz
 ```
 
 | Script | Qué hace | Dependencias |
 |---|---|---|
 | `npm run test:unit` | 52 pruebas con `node --test` | ninguna |
 | `npm run test:golden` | 16 escenarios contra `tests/fixtures/golden.json` | jsdom |
-| `npm run test:ui` | 35 comprobaciones de `data-action` y persistencia | jsdom |
-| `npm run test:design` | 25 pruebas de interfaz, impresión, consultas y accesibilidad | jsdom |
+| `npm run test:ui` | 38 comprobaciones de `data-action` y persistencia | jsdom |
+| `npm run test:design` | 37 pruebas de interfaz, importación, impresión y accesibilidad | jsdom |
 | `npm run golden:capture` | regenera los fixtures (revisar el diff) | jsdom |
 | `npm run golden:capture:ui` | regenera presentación, bloqueando cambios en los cálculos | jsdom |
 | `npm run golden:capture:copy` | actualiza textos, conservando cifras y resultados del motor | jsdom |
@@ -104,6 +105,21 @@ npm test           # unit + golden + delegación
 Los tests unitarios cargan el bundle real `js/*.js` en un contexto `vm` de
 Node con un DOM falso, así que siempre ejercitan el mismo código que corre en
 el navegador.
+
+## Validación y cambios de período
+
+- Al cambiar mes/año, «Generar días» pide confirmación y reinicia la asistencia
+  solo después de aceptarla. Para cambiar el rango del contrato dentro del mismo
+  mes, conserva los registros de las mismas fechas y crea los días nuevos.
+- La boleta no se calcula ni se imprime con encabezados, horarios o importes
+  inválidos. Los días Trabajados sin horario quedan pendientes; Libre y Feriado
+  no requieren entrada ni salida.
+- Una boleta visible se marca como desactualizada al editar sus datos. Hay que
+  regenerarla antes de imprimir. El aviso no altera los cálculos.
+- Importar valida el archivo completo antes de aplicarlo. Conserva horarios
+  vacíos y rechaza estructuras inválidas sin sustituir el registro actual.
+- Exportar sigue permitido para guardar un borrador incompleto; ese archivo no
+  incluye un cálculo que pudiera parecer válido.
 
 ## Interfaz y sistema de diseño
 

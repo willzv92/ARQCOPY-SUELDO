@@ -31,6 +31,10 @@ function iconoUI(nombre) {
   return `<svg class="ui-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${ICONOS_UI[nombre] || ICONOS_UI.informacion}</svg>`;
 }
 
+function escaparHTML(valor) {
+  return String(valor).replace(/[&<>"']/g, caracter => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[caracter]));
+}
+
 function tarjetaEstadistica(label, valor, variante = '') {
   return `<div class="stat-card ${variante}"><span class="stat-label">${label}</span><span class="stat-value">${valor}</span></div>`;
 }

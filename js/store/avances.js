@@ -10,7 +10,8 @@ const STORAGE_KEY = 'arqcopy_avances';
 
 function obtenerAvancesGuardados() {
   try {
-    return JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+    const lista = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+    return Array.isArray(lista) ? lista.filter(item => item && typeof item === 'object' && !Array.isArray(item)) : [];
   } catch {
     return [];
   }
@@ -39,7 +40,7 @@ function guardarAvance() {
       estado:   document.getElementById(`estado_${d}`)?.value || 'trabajado',
       entrada:  document.getElementById(`entrada_${d}`)?.value  || '',
       salida:   document.getElementById(`salida_${d}`)?.value   || '',
-      almuerzo: document.getElementById(`almuerzo_${d}`)?.value || '0',
+      almuerzo: document.getElementById(`almuerzo_${d}`)?.value ?? '',
     });
   });
 
@@ -94,6 +95,105 @@ function mostrarStatus(msg, esError = false) {
   el._timer = setTimeout(() => el.classList.remove('visible'), 3500);
 }
 
+/* Respaldo transaccional en memoria, únicamente mientras se aplica un archivo.
+   No añade guardado automático ni cambia el formato de los avances. */
+function capturarVistaAvance() {
+  const regiones = ['tbodyDias', 'listaDescuentos', 'statsGrid', 'boletaContainer', 'bannerValidacion'];
+  const visuales = ['stepAsistencia', 'stepDescuentos', 'stepResumen', 'btnEjemplo', 'descuentoTotalRow', 'bannerCamposPendientes', 'bannerValidacion', 'avisoBoletaDesactualizada', 'sueldoBaseInfo', 'diaInicioInfo', 'seguroInfo'];
+  const textos = ['labelPeriodo', 'descuentoTotalVal', 'sueldoBaseInfoText', 'diaInicioInfoText', 'seguroInfoText', 'resumenBruto', 'resumenSeguro', 'resumenDescuentos', 'resumenNeto', 'resumenSeguroNota'];
+  return {
+    regiones: regiones.map(id => [id, document.getElementById(id).innerHTML]),
+    controles: [...document.querySelectorAll('#contenido input:not([type="file"]), #contenido select')].map(el => ({
+      id: el.id, valor: el.value, disabled: el.disabled, className: el.className,
+      ariaInvalid: el.getAttribute('aria-invalid'), errorValidacion: el.getAttribute('data-error-validacion'),
+    })),
+    visuales: visuales.map(id => { const el = document.getElementById(id); return { id, estilo: el?.getAttribute('style'), oculto: el?.hidden }; }),
+    textos: textos.map(id => [id, document.getElementById(id)?.textContent]),
+    dataset: { ...document.getElementById('tbodyDias').dataset },
+    registros: [...registrosPeriodo].map(([fecha, registro]) => [fecha, { ...registro }]),
+    contador: descuentoIdCounter,
+    firma: firmaBoletaGenerada,
+  };
+}
+
+function restaurarVistaAvance(vista) {
+  vista.regiones.forEach(([id, html]) => { document.getElementById(id).innerHTML = html; });
+  vista.controles.forEach(({ id, valor, disabled, className, ariaInvalid, errorValidacion }) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.value = valor;
+    el.disabled = disabled;
+    el.className = className;
+    if (ariaInvalid == null) el.removeAttribute('aria-invalid'); else el.setAttribute('aria-invalid', ariaInvalid);
+    if (errorValidacion == null) el.removeAttribute('data-error-validacion'); else el.setAttribute('data-error-validacion', errorValidacion);
+  });
+  vista.visuales.forEach(({ id, estilo, oculto }) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    if (estilo == null) el.removeAttribute('style'); else el.setAttribute('style', estilo);
+    el.hidden = oculto;
+  });
+  vista.textos.forEach(([id, texto]) => { const el = document.getElementById(id); if (el) el.textContent = texto; });
+  const tbody = document.getElementById('tbodyDias');
+  Object.keys(tbody.dataset).forEach(clave => { delete tbody.dataset[clave]; });
+  Object.assign(tbody.dataset, vista.dataset);
+  registrosPeriodo.clear();
+  vista.registros.forEach(([fecha, registro]) => registrosPeriodo.set(fecha, registro));
+  descuentoIdCounter = vista.contador;
+  firmaBoletaGenerada = vista.firma;
+  actualizarEstadoBoleta();
+}
+
+function aplicarAvanceValidado(avance) {
+  const vista = capturarVistaAvance();
+  try {
+    const campos = {
+      nombreEmpleado: avance.nombre === '(Sin nombre)' ? '' : avance.nombre,
+      mes: avance.mes, anio: avance.anio, seguro: avance.seguro, sueldoBase: avance.sueldoBase,
+      diaInicio: avance.diaInicio, diaFin: avance.diaFin,
+      almuerzoDefecto: avance.almuerzoDefecto, entradaDefecto: avance.entradaDefecto, salidaDefecto: avance.salidaDefecto,
+    };
+    Object.entries(campos).forEach(([id, valor]) => { document.getElementById(id).value = valor; });
+    reiniciarRegistrosPeriodo();
+    document.getElementById('tbodyDias').innerHTML = '';
+    document.getElementById('listaDescuentos').innerHTML = '';
+    document.getElementById('boletaContainer').innerHTML = '';
+    firmaBoletaGenerada = null;
+    descuentoIdCounter = 0;
+    if (!generarDias()) throw new Error('No se pudo crear el período del avance.');
+    // Un día ausente del archivo es un registro pendiente, nunca una jornada inventada.
+    for (let dia = avance.diaInicio; dia <= avance.diaFin; dia++) {
+      document.getElementById(`entrada_${dia}`).value = '';
+      document.getElementById(`salida_${dia}`).value = '';
+      document.getElementById(`almuerzo_${dia}`).value = '';
+    }
+    avance.dias.forEach(item => {
+      registrosPeriodo.set(fechaDeDia(avance, item.dia), { estado: item.estado, entrada: item.entrada, salida: item.salida, almuerzo: item.almuerzo });
+      const estado = document.getElementById(`estado_${item.dia}`);
+      if (!estado) return;
+      estado.value = item.estado;
+      document.getElementById(`entrada_${item.dia}`).value = item.entrada;
+      document.getElementById(`salida_${item.dia}`).value = item.salida;
+      document.getElementById(`almuerzo_${item.dia}`).value = item.almuerzo;
+    });
+    for (let dia = avance.diaInicio; dia <= avance.diaFin; dia++) onEstadoChange(dia, false);
+    avance.descuentos.forEach(({ concepto, monto }) => {
+      agregarDescuento();
+      document.getElementById(`descConcepto_${descuentoIdCounter}`).value = concepto;
+      document.getElementById(`descMonto_${descuentoIdCounter}`).value = monto;
+    });
+    actualizarInfoDiaInicio();
+    actualizarInfoSueldoBase();
+    actualizarTotalDescuentos();
+    mostrarErroresFormulario(obtenerErroresFormulario());
+    if (!obtenerErroresFormulario().length && !obtenerDiasSinHorario().length) calcularYMostrar();
+    return true;
+  } catch (error) {
+    restaurarVistaAvance(vista);
+    throw error;
+  }
+}
+
 /* Abre el modal con la lista de avances guardados */
 function abrirModalCargar() {
   const lista      = obtenerAvancesGuardados();
@@ -110,8 +210,8 @@ function abrirModalCargar() {
     contenedor.innerHTML = lista.map(a => `
       <div class="avance-item" id="avItem_${a.id}">
         <div class="avance-info">
-          <span class="avance-nombre">${a.nombre}</span>
-          <span class="avance-meta">${MESES[a.mes]} ${a.anio} &nbsp;·&nbsp; ${a.guardadoEn}</span>
+          <span class="avance-nombre">${escaparHTML(a.nombre)}</span>
+          <span class="avance-meta">${escaparHTML(MESES[a.mes])} ${escaparHTML(a.anio)} &nbsp;·&nbsp; ${escaparHTML(a.guardadoEn)}</span>
         </div>
         <button class="btn-cargar" data-action="cargar-avance" data-id="${a.id}">
           Abrir
@@ -133,7 +233,7 @@ function abrirModalCargar() {
 function cerrarModalCargar(e) {
   // Si se pasó un evento, solo cerrar si el click fue en el overlay (fondo), no en el box
   if (e && e.target !== document.getElementById('modalCargar')) return;
-  document.getElementById('modalCargar').classList.remove('abierto');
+  document.getElementById('modalCargar')?.classList.remove('abierto');
 }
 
 /* Carga un avance guardado y reconstruye la pantalla */
@@ -142,68 +242,14 @@ function cargarAvance(id) {
   const avance = lista.find(a => a.id === id);
   if (!avance) return;
 
-  // Restaurar datos del empleado
-  document.getElementById('nombreEmpleado').value = avance.nombre !== '(Sin nombre)' ? avance.nombre : '';
-  document.getElementById('mes').value            = avance.mes;
-  document.getElementById('anio').value           = avance.anio;
-  document.getElementById('seguro').value         = avance.seguro;
-  const diaIniEl2 = document.getElementById('diaInicio');
-  if (diaIniEl2) diaIniEl2.value = avance.diaInicio ?? 1;
-  const diaFinEl = document.getElementById('diaFin');
-  if (diaFinEl) diaFinEl.value = avance.diaFin != null ? avance.diaFin : '';
-  const sbEl = document.getElementById('sueldoBase');
-  if (sbEl) sbEl.value = avance.sueldoBase != null ? avance.sueldoBase : SUELDO_BASE;
-  const almDefEl = document.getElementById('almuerzoDefecto');
-  if (almDefEl) almDefEl.value = avance.almuerzoDefecto != null ? avance.almuerzoDefecto : ALMUERZO_DEFECTO;
-  const entDefEl = document.getElementById('entradaDefecto');
-  if (entDefEl) entDefEl.value = avance.entradaDefecto != null ? avance.entradaDefecto : HORARIO_DEFECTO.entrada;
-  const salDefEl = document.getElementById('salidaDefecto');
-  if (salDefEl) salDefEl.value = avance.salidaDefecto != null ? avance.salidaDefecto : HORARIO_DEFECTO.salida;
-  actualizarInfoSeguro();
-  actualizarInfoDiaInicio();
-  actualizarInfoSueldoBase();
-
-  // Regenerar la tabla de días (crea los inputs)
-  generarDias();
-
-  // Restaurar valores fila a fila después de que el DOM esté listo
-  requestAnimationFrame(() => {
-    avance.dias.forEach(({ dia, estado, entrada, salida, almuerzo }) => {
-      const estEl = document.getElementById(`estado_${dia}`);
-      const entEl = document.getElementById(`entrada_${dia}`);
-      const salEl = document.getElementById(`salida_${dia}`);
-      const almEl = document.getElementById(`almuerzo_${dia}`);
-      if (!entEl) return;
-      if (estEl) estEl.value = estado || ESTADO_TRABAJADO;
-      entEl.value = entrada;
-      salEl.value = salida;
-      almEl.value = almuerzo;
-      // Aplicar disabled según estado
-      const estaBloqueado = estado === ESTADO_LIBRE || estado === ESTADO_FERIADO || estado === ESTADO_FALTA;
-      if (entEl) entEl.disabled = estaBloqueado;
-      if (salEl) salEl.disabled = estaBloqueado;
-      if (almEl) almEl.disabled = estaBloqueado;
-      calcularFila(dia);
-      onEstadoChange(dia);
-    });
-
-    // Restaurar descuentos adicionales
-    document.getElementById('listaDescuentos').innerHTML = '';
-    descuentoIdCounter = 0;
-    avance.descuentos?.forEach(({ concepto, monto }) => {
-      agregarDescuento();
-      const id = descuentoIdCounter;
-      const cEl = document.getElementById(`descConcepto_${id}`);
-      const mEl = document.getElementById(`descMonto_${id}`);
-      if (cEl) cEl.value = concepto;
-      if (mEl) mEl.value = monto;
-    });
-    actualizarTotalDescuentos();
-
+  try {
+    aplicarAvanceValidado(validarAvance(avance));
     cerrarModalCargar();
     mostrarStatus('Avance cargado.');
     document.getElementById('stepAsistencia').scrollIntoView({ behavior: 'smooth' });
-  });
+  } catch (error) {
+    mostrarStatus(error.message, true);
+  }
 }
 
 /* Elimina un avance del storage y refresca el modal */
@@ -217,7 +263,15 @@ function borrarAvance(id) {
    EXPORTAR / IMPORTAR AVANCE (JSON)
    ============================================================ */
 function exportarAvance() {
-  const { nombre, mes, anio, seguro, sueldoBase, diaInicio, diaFin, diaLibre, almuerzoDefecto, entradaDefecto, salidaDefecto } = readState();
+  const st = readState();
+  const tbody = document.getElementById('tbodyDias');
+  const periodoDistinto = tbody.dataset.periodo && tbody.dataset.periodo !== clavePeriodo(st);
+  const contexto = { ...st };
+  if (periodoDistinto) {
+    const [anioTabla, mesTabla] = tbody.dataset.periodo.split('-').map(Number);
+    Object.assign(contexto, { anio: anioTabla, mes: mesTabla - 1, diaInicio: Number(tbody.dataset.inicio), diaFin: Number(tbody.dataset.fin) });
+  }
+  const { nombre, mes, anio, seguro, sueldoBase, diaInicio, diaFin, diaLibre, almuerzoDefecto, entradaDefecto, salidaDefecto } = contexto;
   const filas         = document.querySelectorAll('#tbodyDias tr[data-dia]');
 
   if (!filas.length) {
@@ -232,21 +286,23 @@ function exportarAvance() {
   //    Así se asegura que todos los cambios realizados en la app (edición de
   //    entradas/salidas/almuerzo, toggle "Replicar horario", etc.) queden
   //    reflejados en el DOM antes de capturar el estado.
-  for (let d = diaInicio; d <= diasFin; d++) {
-    calcularFila(d);
-  }
+  const rangoValido = erroresCabecera(contexto).length === 0;
+  if (!periodoDistinto && rangoValido) filas.forEach(fila => {
+    const d = Number(fila.dataset.dia);
+    if (d >= diaInicio && d <= diasFin) calcularFila(d);
+  });
 
   // ── 2. Capturar asistencia día a día (incluye estado)
   const dias = [];
   filas.forEach(fila => {
     const d = parseInt(fila.dataset.dia);
-    if (d < diaInicio || d > diasFin) return; // skip días fuera de contrato
+    if (rangoValido && (d < diaInicio || d > diasFin)) return;
     dias.push({
       dia:      d,
       estado:   document.getElementById(`estado_${d}`)?.value || 'trabajado',
       entrada:  document.getElementById('entrada_' + d)?.value  || '',
       salida:   document.getElementById('salida_'  + d)?.value   || '',
-      almuerzo: document.getElementById('almuerzo_' + d)?.value || '0',
+      almuerzo: document.getElementById('almuerzo_' + d)?.value ?? '',
     });
   });
 
@@ -261,9 +317,10 @@ function exportarAvance() {
   });
 
   // ── 4. Calcular totales y sueldo (resumen / boleta) para incluir en el snapshot
-  const acum   = acumularAsistencia();
-  const totales = obtenerTotalesAsistencia(acum);
-  const sueldo  = calcularSueldo(
+  const puedeCalcular = !periodoDistinto && obtenerErroresFormulario().length === 0;
+  const acum = puedeCalcular ? acumularAsistencia() : null;
+  const totales = puedeCalcular ? obtenerTotalesAsistencia(acum) : null;
+  const sueldo = puedeCalcular ? calcularSueldo(
     totales.horasEfectivas,
     totales.horasRegla,
     totales.totalExtras_25,
@@ -272,7 +329,7 @@ function exportarAvance() {
     totales.extrasUsadas_25,
     totales.extrasUsadas_35,
     totales.diasEnContrato, acum
-  );
+  ) : null;
 
   const avance = {
     nombre:         nombre || '(Sin nombre)',
@@ -281,7 +338,7 @@ function exportarAvance() {
     almuerzoDefecto, entradaDefecto, salidaDefecto,
     dias, descuentos,
     // Snapshot del cálculo al momento de exportar (resumen y boleta de pago)
-    calculo: {
+    calculo: sueldo ? {
       horasRegla:        totales.horasRegla,
       horasTrabajadas:   totales.horasTrabajadas,
       horasBase:         totales.horasBase,
@@ -298,7 +355,7 @@ function exportarAvance() {
       labelSeguro:       sueldo.labelSeguro,
       totalDescAdicional: sueldo.totalDescAdicional,
       neto:              sueldo.neto,
-    },
+    } : null,
     exportadoEn: new Date().toLocaleString('es-PE'),
   };
 
@@ -312,7 +369,7 @@ function exportarAvance() {
   a.click();
   document.body.removeChild(a);
   URL.revokeObjectURL(url);
-  mostrarStatus('Avance exportado.');
+  mostrarStatus(periodoDistinto ? `Avance exportado: ${MESES[mes]} ${anio}, período del registro generado.` : 'Avance exportado.');
 }
 
 function importarAvance(event) {
@@ -329,96 +386,16 @@ function importarAvance(event) {
       return;
     }
 
-    if (!avance || typeof avance !== 'object') {
-      mostrarStatus('El JSON no contiene un avance válido.', true);
-      return;
-    }
-
     try {
-      // ── 1. Restaurar datos de cabecera del empleado
-      document.getElementById('nombreEmpleado').value = avance.nombre !== '(Sin nombre)' ? avance.nombre : '';
-      document.getElementById('mes').value            = avance.mes != null ? avance.mes : '';
-      document.getElementById('anio').value           = avance.anio != null ? avance.anio : '';
-      document.getElementById('seguro').value         = avance.seguro || 'ninguno';
-
-      const diaIniEl = document.getElementById('diaInicio');
-      if (diaIniEl) diaIniEl.value = avance.diaInicio != null ? avance.diaInicio : 1;
-
-      const diaFinEl = document.getElementById('diaFin');
-      if (diaFinEl) diaFinEl.value = avance.diaFin != null ? avance.diaFin : '';
-
-      const diaLibreEl = document.getElementById('diaLibre');
-      if (diaLibreEl) diaLibreEl.value = avance.diaLibre != null ? avance.diaLibre : DIA_LIBRE_DEFECTO;
-
-      const sbEl = document.getElementById('sueldoBase');
-      if (sbEl) sbEl.value = avance.sueldoBase != null ? avance.sueldoBase : SUELDO_BASE;
-
-      const almDefEl = document.getElementById('almuerzoDefecto');
-      if (almDefEl) almDefEl.value = avance.almuerzoDefecto != null ? avance.almuerzoDefecto : ALMUERZO_DEFECTO;
-      const entDefEl = document.getElementById('entradaDefecto');
-      if (entDefEl) entDefEl.value = avance.entradaDefecto != null ? avance.entradaDefecto : HORARIO_DEFECTO.entrada;
-      const salDefEl = document.getElementById('salidaDefecto');
-      if (salDefEl) salDefEl.value = avance.salidaDefecto != null ? avance.salidaDefecto : HORARIO_DEFECTO.salida;
-
-      actualizarInfoSeguro();
-      actualizarInfoDiaInicio();
-      actualizarInfoSueldoBase();
-
-      // ── 2. Regenerar tabla de días con los valores del periodo importado
-      generarDias();
-
-      // ── 3. Restaurar valores fila a fila (después de que el DOM esté listo)
-      requestAnimationFrame(function() {
-        try {
-          (avance.dias || []).forEach(function(item) {
-            const estEl = document.getElementById('estado_'   + item.dia);
-            const entEl = document.getElementById('entrada_'  + item.dia);
-            const salEl = document.getElementById('salida_'   + item.dia);
-            const almEl = document.getElementById('almuerzo_' + item.dia);
-            if (!entEl) return;
-            if (estEl) estEl.value = item.estado || 'trabajado';
-            entEl.value = item.entrada != null ? item.entrada : '';
-            salEl.value = item.salida   != null ? item.salida   : '';
-            almEl.value = item.almuerzo != null ? item.almuerzo : '0';
-            const estaBloqueado = item.estado === ESTADO_LIBRE || item.estado === ESTADO_FERIADO || item.estado === ESTADO_FALTA;
-            if (entEl) entEl.disabled = estaBloqueado;
-            if (salEl) salEl.disabled = estaBloqueado;
-            if (almEl) almEl.disabled = estaBloqueado;
-            calcularFila(item.dia);
-            onEstadoChange(item.dia);
-          });
-
-          // ── 4. Restaurar descuentos adicionales
-          document.getElementById('listaDescuentos').innerHTML = '';
-          descuentoIdCounter = 0;
-          (avance.descuentos || []).forEach(function(d) {
-            agregarDescuento();
-            const id  = descuentoIdCounter;
-            const cEl = document.getElementById('descConcepto_' + id);
-            const mEl = document.getElementById('descMonto_'    + id);
-            if (cEl) cEl.value = d.concepto != null ? d.concepto : '';
-            if (mEl) mEl.value = d.monto    != null ? d.monto    : '0';
-          });
-          actualizarTotalDescuentos();
-
-          // ── 5. Regenerar totales, stats y boleta con los datos importados
-          const acum   = acumularAsistencia();
-          const totales = obtenerTotalesAsistencia(acum);
-          actualizarTotalesTabla(acum);
-          actualizarStats(acum);
-          calcularYMostrar();
-
-          mostrarStatus('Avance importado.');
-          document.getElementById('stepAsistencia').scrollIntoView({ behavior: 'smooth' });
-        } catch (err) {
-          console.error('Error al restaurar avance:', err);
-          mostrarStatus('No se pudo restaurar el avance.', true);
-        }
-      });
+      aplicarAvanceValidado(validarAvance(avance));
+      mostrarStatus('Avance importado.');
+      document.getElementById('stepAsistencia').scrollIntoView({ behavior: 'smooth' });
     } catch (err) {
-      console.error('Error al importar avance:', err);
-      mostrarStatus('No se pudo importar el avance.', true);
+      mostrarStatus(err.message || 'No se pudo importar el avance.', true);
     }
+  };
+  reader.onerror = function() {
+    mostrarStatus('No se pudo leer el archivo.', true);
   };
   reader.readAsText(file);
   event.target.value = '';

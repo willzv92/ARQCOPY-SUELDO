@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=20261229-marca-lateral-1" />
+  <link rel="stylesheet" href="style.css?v=20261229-prioritarias-1" />
 </head>
 <body>
   <a class="skip-link" href="#contenido">Saltar al contenido</a>
@@ -45,6 +45,7 @@
     </header>
 
     <main class="container" id="contenido" tabindex="-1">
+      <div id="bannerValidacion" class="validation-banner" role="alert" hidden></div>
       <div class="page-heading">
         <h1>Planilla de sueldos</h1>
         <div class="page-context">
@@ -181,8 +182,8 @@
       <section class="step-section" id="stepResumen" style="display:none;" aria-labelledby="tituloResumen" tabindex="-1">
         <div class="step-header"><div class="section-heading"><span class="step-number">04</span><h2 class="step-title" id="tituloResumen">Boleta de pago</h2></div></div>
         <details class="consultation stats-details"><summary><span data-icon="calculadora"></span> Detalle de horas</summary><div class="stats-grid" id="statsGrid" aria-label="Detalle de horas y cálculo"></div></details>
-        <div id="bannerCamposPendientes" class="validation-banner" role="alert" style="display:none;"></div>
         <div class="calculation-actions"><button type="button" class="btn btn-primary btn-lg" data-action="calcular"><span data-icon="documento"></span>Generar boleta</button></div>
+        <div id="avisoBoletaDesactualizada" class="seguro-info boleta-stale" role="status" hidden>Datos modificados. Genera la boleta antes de imprimir.</div>
         <div id="boletaContainer" aria-label="Boleta de pago"></div>
         <div class="empty-state boleta-empty" id="boletaVacia"><span class="empty-icon" data-icon="documento"></span><h3>Boleta pendiente</h3></div>
       </section>
@@ -190,19 +191,20 @@
     </main>
   </div>
   <!-- Scripts clásicos: renovar conjuntamente la versión de recursos al publicar. -->
-  <script src="js/constants.js?v=20261229-marca-lateral-1"></script>
-  <script src="js/lib/fechas.js?v=20261229-marca-lateral-1"></script>
-  <script src="js/lib/formato.js?v=20261229-marca-lateral-1"></script>
-  <script src="js/ui/componentes.js?v=20261229-marca-lateral-1"></script>
-  <script src="js/core/asistencia.js?v=20261229-marca-lateral-1"></script>
-  <script src="js/core/sueldo.js?v=20261229-marca-lateral-1"></script>
-  <script src="js/ui/form.js?v=20261229-marca-lateral-1"></script>
-  <script src="js/ui/tabla.js?v=20261229-marca-lateral-1"></script>
-  <script src="js/ui/descuentos.js?v=20261229-marca-lateral-1"></script>
-  <script src="js/ui/ejemplos.js?v=20261229-marca-lateral-1"></script>
-  <script src="js/ui/boleta.js?v=20261229-marca-lateral-1"></script>
-  <script src="js/store/avances.js?v=20261229-marca-lateral-1"></script>
-  <script src="js/main.js?v=20261229-marca-lateral-1"></script>
-  <script src="js/ui/interfaz.js?v=20261229-marca-lateral-1"></script>
+  <script src="js/constants.js?v=20261229-prioritarias-1"></script>
+  <script src="js/lib/fechas.js?v=20261229-prioritarias-1"></script>
+  <script src="js/lib/formato.js?v=20261229-prioritarias-1"></script>
+  <script src="js/lib/validacion.js?v=20261229-prioritarias-1"></script>
+  <script src="js/ui/componentes.js?v=20261229-prioritarias-1"></script>
+  <script src="js/core/asistencia.js?v=20261229-prioritarias-1"></script>
+  <script src="js/core/sueldo.js?v=20261229-prioritarias-1"></script>
+  <script src="js/ui/form.js?v=20261229-prioritarias-1"></script>
+  <script src="js/ui/tabla.js?v=20261229-prioritarias-1"></script>
+  <script src="js/ui/descuentos.js?v=20261229-prioritarias-1"></script>
+  <script src="js/ui/ejemplos.js?v=20261229-prioritarias-1"></script>
+  <script src="js/ui/boleta.js?v=20261229-prioritarias-1"></script>
+  <script src="js/store/avances.js?v=20261229-prioritarias-1"></script>
+  <script src="js/main.js?v=20261229-prioritarias-1"></script>
+  <script src="js/ui/interfaz.js?v=20261229-prioritarias-1"></script>
 </body>
 </html>

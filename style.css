@@ -168,6 +168,8 @@ input[type="number"], input[type="time"] { font-variant-numeric: tabular-nums; }
 .form-group select { appearance: none; padding-right: 32px; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='none' stroke='%235d6c7e' stroke-width='1.7'%3E%3Cpath d='m3 4 3 3 3-3'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 12px center; }
 input:not(:disabled):hover, select:not(:disabled):hover { border-color: #60758b; }
 input:focus, select:focus { outline: none; border-color: var(--focus) !important; box-shadow: var(--focus-ring) !important; }
+.form-group .input-error, .descuento-field .input-error { border-color: var(--danger); }
+.boleta-stale { margin-bottom: 12px; background: var(--warning-bg); color: var(--warning); border-color: #e3d2a9; }
 input:disabled, select:disabled { cursor: not-allowed; background: #f2f5f8; color: #63758a; border-color: #dce3eb; box-shadow: none; opacity: 1; }
 .input-affix { position: relative; }
 .input-affix > span { position: absolute; top: 11px; left: 12px; color: var(--muted); font-size: 12px; pointer-events: none; }
