@@ -45,6 +45,42 @@ test('mes completo sin extras → sueldo base íntegro, neto = base', () => {
   assert.equal(r.neto, 1230);
 });
 
+test('mes calendario completo siempre paga sueldo base íntegro en meses de 28, 29, 30 y 31 días', () => {
+  for (const [mes, anio, dias] of [['1', '2027', 28], ['1', '2028', 29], ['3', '2026', 30], ['0', '2026', 31]]) {
+    const { r } = sueldoConAsistencia({ mes, anio, diaInicio: '1', diaFin: String(dias), seguro: 'ninguno' });
+    assert.equal(r.diasEnContrato, dias);
+    assert.equal(r.sueldoBaseMax, 1230, `${dias} días calendario: base mensual completa`);
+    assert.equal(r.sueldoBasePagado, 1230);
+    assert.equal(r.bruto, 1230);
+  }
+  const personalizado = sueldoConAsistencia({ mes: '1', anio: '2027', diaInicio: '1', diaFin: '28', sueldoBase: '1500', seguro: 'ninguno' });
+  assert.equal(personalizado.r.sueldoBaseMax, 1500);
+  assert.equal(personalizado.r.bruto, 1500);
+});
+
+test('mes completo: falta reduce por horas, libre y feriado son pagados, base sigue siendo 1230', () => {
+  const { r, t } = sueldoConAsistencia({ mes: '3', anio: '2026', diaInicio: '1', diaFin: '30', seguro: 'ninguno' }, {
+    3: { estado: 'falta' },
+    4: { estado: 'libre', entrada: '', salida: '', almuerzo: 0 },
+    5: { estado: 'feriado', entrada: '', salida: '', almuerzo: 0 },
+  });
+  assert.equal(r.diasEnContrato, 30);
+  assert.equal(r.sueldoBaseMax, 1230);
+  assert.equal(t.diasLibres, 2);
+  assert.equal(t.horasTrabajadas, 29 * 8);
+  assert.equal(r.descuentoFaltas, 8 * V);
+  assert.equal(r.sueldoBasePagado, 1230 - 8 * V);
+  assert.equal(r.bruto, 1230 - 8 * V);
+});
+
+test('período parcial conserva el prorrateo (18 días = 1230/30×18), incluso en mes de 31 días', () => {
+  const { r } = sueldoConAsistencia({ mes: '0', anio: '2026', diaInicio: '3', diaFin: '20', seguro: 'ninguno' });
+  assert.equal(r.diasEnContrato, 18);
+  assert.equal(r.sueldoBaseMax, (1230 / 30) * 18);
+  assert.equal(r.sueldoBaseMax, 738);
+  assert.equal(r.sueldoBasePagado, 738);
+});
+
 test('inicio día 5 → sueldo base = (1230/30) × 26 = 1066', () => {
   const { r } = sueldo({ diaInicio: '5' }, REGLA1);
   const valorDia = 1230 / 30; // 41

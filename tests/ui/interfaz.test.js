@@ -552,3 +552,21 @@ test('nombres y conceptos se renderizan como texto, no como HTML ejecutable', t 
   assert.match(d.querySelector('.boleta-empleado h3').textContent, /<img/);
   assert.match(concepto.querySelector('.label').textContent, /<img/);
 });
+
+test('boleta distingue mes completo de período parcial y presenta su base correcta', t => {
+  const { w, d } = crearApp(t);
+  d.getElementById('mes').value = '1'; d.getElementById('anio').value = '2027';
+  assert.equal(w.generarDias(), true);
+  w.manejarCalcular();
+  assert.equal(d.querySelector('.boleta-row .label').childNodes[0].textContent, 'Sueldo base mensual');
+  assert.equal(d.querySelector('.boleta-total .value').textContent, w.fmtSol(1230));
+  assert.match(d.querySelector('.boleta-row .calculation-breakdown').textContent, /mensual íntegro/);
+
+  d.getElementById('diaInicio').value = '5'; d.getElementById('diaFin').value = '28';
+  assert.equal(w.generarDias(), true);
+  w.manejarCalcular();
+  const fila = [...d.querySelectorAll('.boleta-row')].find(row => row.textContent.includes('Sueldo base proporcional'));
+  assert.ok(fila);
+  assert.equal(fila.querySelector('.value').textContent, w.fmtSol(1230 / 30 * 24));
+  assert.match(fila.querySelector('.calculation-breakdown').textContent, /÷ 30 × 24 días/);
+});

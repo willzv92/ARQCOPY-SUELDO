@@ -59,7 +59,8 @@ function actualizarInfoDiaInicio() {
   const diasFin = diaFinV || total;
   const diasEnContrato = Math.max(0, diasFin - dia + 1);
   const valorDia = sueldoBase / DIAS_MES_BASE;
-  const sueldoMaximo = valorDia * diasEnContrato;
+  const mesCompleto = dia === 1 && diasFin === total;
+  const sueldoMaximo = mesCompleto ? sueldoBase : valorDia * diasEnContrato;
 
   if (dia <= 1 && (!diaFinV || diaFinV >= total)) {
     banner.style.display = 'none';

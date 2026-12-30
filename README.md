@@ -94,10 +94,10 @@ npm test           # unit + golden + delegación + interfaz
 
 | Script | Qué hace | Dependencias |
 |---|---|---|
-| `npm run test:unit` | 52 pruebas con `node --test` | ninguna |
+| `npm run test:unit` | 55 pruebas con `node --test` | ninguna |
 | `npm run test:golden` | 16 escenarios contra `tests/fixtures/golden.json` | jsdom |
 | `npm run test:ui` | 38 comprobaciones de `data-action` y persistencia | jsdom |
-| `npm run test:design` | 37 pruebas de interfaz, importación, impresión y accesibilidad | jsdom |
+| `npm run test:design` | 38 pruebas de interfaz, cálculo, importación, impresión y accesibilidad | jsdom |
 | `npm run golden:capture` | regenera los fixtures (revisar el diff) | jsdom |
 | `npm run golden:capture:ui` | regenera presentación, bloqueando cambios en los cálculos | jsdom |
 | `npm run golden:capture:copy` | actualiza textos, conservando cifras y resultados del motor | jsdom |
@@ -114,6 +114,9 @@ el navegador.
 - La boleta no se calcula ni se imprime con encabezados, horarios o importes
   inválidos. Los días Trabajados sin horario quedan pendientes; Libre y Feriado
   no requieren entrada ni salida.
+- El contrato que cubre todo el mes paga el sueldo base mensual completo,
+  aunque el calendario tenga 28, 29, 30 o 31 días. Los períodos parciales se
+  prorratean con divisor 30. Las faltas siguen su descuento por horas vigente.
 - Una boleta visible se marca como desactualizada al editar sus datos. Hay que
   regenerarla antes de imprimir. El aviso no altera los cálculos.
 - Importar valida el archivo completo antes de aplicarlo. Conserva horarios

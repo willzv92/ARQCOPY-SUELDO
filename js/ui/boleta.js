@@ -75,13 +75,15 @@ function renderBoleta({ mes, anio, nombre, hoy, s, resumen, sueldoBase,
   const diasNoLibres = diasEnContrato - diasLibres;
 
   // ── Sueldo base: (sueldoBase / 30) × días de contrato ──
-  const labelSueldoBase = diaInicioV > 1 || diasEnContrato < DIAS_MES_BASE
-    ? 'Sueldo base proporcional'
-    : 'Sueldo base';
+  const mesCompleto = diaInicioV === 1 && diasEnContrato === diasRealesMes;
+  const labelSueldoBase = mesCompleto ? 'Sueldo base mensual' : 'Sueldo base proporcional';
+  const detalleSueldoBase = mesCompleto
+    ? `Sueldo mensual íntegro · ${textoDias(diasEnContrato)} calendario`
+    : `${fmtSol(sueldoBase)} ÷ 30 × ${textoDias(diasEnContrato)}`;
 
   const rowSueldoBase = `
     <div class="boleta-row">
-      <div class="label">${labelSueldoBase}${consultaCalculo('Sueldo base', `${fmtSol(sueldoBase)} ÷ 30 × ${textoDias(diasEnContrato)}`)}</div>
+      <div class="label">${labelSueldoBase}${consultaCalculo('Sueldo base', detalleSueldoBase)}</div>
       <span class="value">${fmtSol(s.sueldoBaseMax)}</span>
     </div>`;
 
